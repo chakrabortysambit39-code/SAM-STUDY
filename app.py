@@ -7,6 +7,9 @@ from functools import wraps
 from pathlib import Path
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
+from dotenv import load_dotenv
+
+load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DATABASE_PATH", str(BASE_DIR / "sam_study.db")))
