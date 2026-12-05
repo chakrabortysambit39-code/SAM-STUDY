@@ -6,7 +6,7 @@ from datetime import date, datetime
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -51,6 +51,8 @@ app.jinja_env.globals["csrf_token"] = csrf_token
 @app.before_request
 def protect_posts():
     if request.method == "POST":
+        if request.path == "/api/school-diary/import":
+            return None
         supplied = request.form.get("_csrf_token", "")
         expected = session.get("_csrf_token", "")
         if not supplied or not expected or not hmac.compare_digest(supplied, expected):
@@ -130,6 +132,24 @@ def init_db():
             );
             CREATE INDEX IF NOT EXISTS idx_school_diary_date
                 ON school_diary_entries(diary_date);
+            CREATE TABLE IF NOT EXISTS school_diary_syncs (
+                diary_date TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                synced_at TEXT NOT NULL,
+                entry_count INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (diary_date, subject)
+            );
+            CREATE TABLE IF NOT EXISTS school_diary_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                diary_date TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                description TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT 'MyClassBoard',
+                source_entry_id TEXT,
+                synced_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_school_diary_date
+                ON school_diary_entries(diary_date);
         """)
         if db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] == 0:
             db.executemany(
@@ -159,6 +179,10 @@ def dashboard():
             "SELECT * FROM school_diary_entries WHERE diary_date = ? ORDER BY subject, id",
             (selected_diary_date,)
         ).fetchall()
+        school_diary_sync = db.execute(
+            "SELECT * FROM school_diary_syncs WHERE diary_date = ? ORDER BY synced_at DESC LIMIT 1",
+            (selected_diary_date,)
+        ).fetchone()
         homework = db.execute("""
             SELECT homework.*, subjects.name AS subject_name, subjects.color AS subject_color
             FROM homework LEFT JOIN subjects ON subjects.id = homework.subject_id
@@ -185,7 +209,8 @@ def dashboard():
         selected_diary_date=selected_diary_date,
         selected_diary_date_label=datetime.strptime(selected_diary_date, "%Y-%m-%d").strftime("%A, %d %B %Y"),
         school_diary_entries=school_diary_entries,
-        school_sync_connected=False
+        school_sync_connected=bool(os.environ.get("SCHOOL_SYNC_TOKEN")),
+        school_diary_sync=school_diary_sync
     )
 
 
@@ -260,6 +285,78 @@ def delete_session(session_id):
         db.execute("DELETE FROM study_sessions WHERE id = ?", (session_id,))
     flash("Study session deleted.", "success")
     return redirect(url_for("dashboard"))
+
+
+
+
+@app.route("/sync-setup")
+@login_required
+def sync_setup():
+    sync_token = os.environ.get("SCHOOL_SYNC_TOKEN", "")
+    return render_template("sync_setup.html", sync_token=sync_token)
+
+
+@app.post("/api/school-diary/import")
+def import_school_diary():
+    expected_token = os.environ.get("SCHOOL_SYNC_TOKEN", "")
+    auth_header = request.headers.get("Authorization", "")
+    supplied_token = auth_header[7:] if auth_header.startswith("Bearer ") else ""
+    if not expected_token or not supplied_token or not hmac.compare_digest(supplied_token, expected_token):
+        return jsonify({"ok": False, "error": "Not authorised"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    diary_date = str(payload.get("diary_date", "")).strip()
+    subject = str(payload.get("subject", "")).strip()[:80]
+    entries = payload.get("entries", [])
+    try:
+        datetime.strptime(diary_date, "%Y-%m-%d")
+    except ValueError:
+        return jsonify({"ok": False, "error": "Invalid diary date"}), 400
+    if not subject or not isinstance(entries, list) or len(entries) > 100:
+        return jsonify({"ok": False, "error": "Invalid subject or entry list"}), 400
+
+    now = datetime.now().isoformat(timespec="seconds")
+    added = 0
+    skipped = 0
+    with get_db() as db:
+        for item in entries:
+            if not isinstance(item, dict):
+                skipped += 1
+                continue
+            description = str(item.get("description", "")).strip()[:4000]
+            source_entry_id = str(item.get("source_entry_id", "")).strip()[:120] or None
+            if not description:
+                skipped += 1
+                continue
+            exists = db.execute(
+                """SELECT id FROM school_diary_entries
+                   WHERE diary_date = ? AND subject = ? AND description = ? LIMIT 1""",
+                (diary_date, subject, description)
+            ).fetchone()
+            if exists:
+                skipped += 1
+                continue
+            db.execute(
+                """INSERT INTO school_diary_entries
+                   (diary_date, subject, description, source, source_entry_id, synced_at)
+                   VALUES (?, ?, ?, 'MyClassBoard', ?, ?)""",
+                (diary_date, subject, description, source_entry_id, now)
+            )
+            added += 1
+        db.execute(
+            """INSERT INTO school_diary_syncs(diary_date, subject, synced_at, entry_count)
+               VALUES (?, ?, ?, ?)
+               ON CONFLICT(diary_date, subject) DO UPDATE SET
+                 synced_at=excluded.synced_at, entry_count=excluded.entry_count""",
+            (diary_date, subject, now, len(entries) - skipped)
+        )
+    return jsonify({
+        "ok": True,
+        "diary_date": diary_date,
+        "subject": subject,
+        "added": added,
+        "already_present_or_skipped": skipped
+    })
 
 
 @app.route("/health")
