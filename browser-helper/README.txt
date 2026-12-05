@@ -2,21 +2,22 @@ SAM-STUDY MyClassBoard Diary Sync — Parent-assisted Chrome helper
 
 WHAT IT DOES
 - Adds a Sync button to VConnect StudentERP pages when Classroom > Diary is open.
-- Reads only the visible Diary table for the selected date and active subject tab.
-- Sends those visible homework descriptions to SAM-STUDY only when the student/parent presses Sync.
+- Supports both the combined "Today at Classroom" tab and individual subject tabs.
+- On the combined tab, it splits visible homework text at recognised subject headings (English, Hindi, Marathi, Mathematics, Science, etc.).
+- Sends only visible date, subject labels and homework descriptions to SAM-STUDY after the parent/student presses Sync.
 - Does not log in, store, request, or transmit the MyClassBoard password.
 - Does not read marks, attendance, fees, messages, or unrelated portal pages.
 
-BEFORE INSTALLING
+BEFORE INSTALLING / UPDATING
 - Ask a parent/guardian to supervise and confirm that transferring homework to the private study dashboard is permitted by school policy.
-- Keep the SAM-STUDY sync token private. It permits diary imports.
+- Keep the SAM-STUDY sync token private.
+- After replacing files in an existing unpacked extension folder, open chrome://extensions and press the Reload icon on the SAM-STUDY extension.
 
-INSTALL IN CHROME
-1. Unzip the helper folder.
-2. Open chrome://extensions
-3. Turn on Developer mode.
-4. Click Load unpacked.
-5. Select the unzipped browser-helper folder (the folder containing manifest.json).
+UPDATE THE HELPER
+1. Download and extract the latest SAM-STUDY-MyClassBoard-Helper ZIP.
+2. Open chrome://extensions.
+3. Find SAM-STUDY MyClassBoard Diary Sync and click its Reload icon if the folder is the same; otherwise remove the old unpacked copy and Load unpacked from the new folder.
+4. Refresh the VConnect Diary tab (Ctrl+R).
 
 CONNECT IT
 1. Sign into https://sam-study-sixp.onrender.com
@@ -26,16 +27,14 @@ CONNECT IT
 
 SYNC A DATE
 1. Open VConnect → Classroom → Diary.
-2. Choose a date in the portal calendar and keep Diary selected (not Teaching Plan).
-3. Click one individual subject tab such as Mathematics or Science.
-4. Press Sync selected subject in the button added at the lower-right of the Diary page.
-5. Repeat for other subject tabs for that date.
-6. Open SAM-STUDY and choose the same date in MyClassBoard Diary.
+2. Choose a date and keep Diary selected (not Teaching Plan).
+3. Leave "Today at Classroom" selected to sync all detected subjects at once, or click one subject tab to sync just that subject.
+4. Press "Sync visible Diary" in the helper panel.
+5. Check the status message; then open SAM-STUDY and select the same date.
 
 IMPORTANT
-- The aggregate Today at Classroom tab is intentionally not synced because its rows may not identify subject; select individual subjects.
-- Only the selected date + subject is replaced by each sync.
-- Only date, subject, visible description and an optional row identifier are sent.
+- The aggregate parser only imports text after a recognised subject heading. General greetings/notices before the first subject are deliberately skipped.
+- If the page uses subject names the parser does not recognise, it refuses to send instead of guessing.
 - Attachments are not opened or downloaded.
-- Revoke access by changing SCHOOL_SYNC_TOKEN in Render and redeploying.
-- This is for parent-supervised personal use and must follow school policy.
+- Only the selected date + subject is replaced by each sync.
+- This is parent-supervised personal use and must follow school policy.
