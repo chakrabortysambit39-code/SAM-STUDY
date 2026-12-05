@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172a">
+  <title>{% block title %}SAM-STUDY{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark">S</span>
+        <span>SAM<span class="brand-light">-STUDY</span><small>YOUR STUDY SPACE</small></span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <a class="nav-link active" href="{{ url_for('dashboard') }}">▦ <span>Dashboard</span></a>
+      <a class="nav-link" href="#homework">☷ <span>Homework</span></a>
+      <a class="nav-link" href="#planner">▦ <span>Study planner</span></a>
+      <div class="sidebar-note">
+        <div class="note-icon">✦</div>
+        <strong>Small steps add up.</strong>
+        <p>Focus on learning a little better every day.</p>
+      </div>
+      <div class="sidebar-footer">SAM-STUDY v1.0 · PHASE 1</div>
+    </aside>
+    <main class="main-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+      <footer class="page-footer">Made for better study days <span>✦</span></footer>
+    </main>
+  </div>
+</body>
+</html>
