@@ -47,13 +47,22 @@
     <button class="primary-button" type="submit">Show homework</button>
     <a class="portal-link" href="https://vconnect.myclassboard.com/StudentERP/StaffDiaryToStudent_CalenderView?type=1" target="_blank" rel="noopener">Open VConnect ↗</a>
   </form>
-  {% if not school_sync_connected %}
+  {% if school_sync_connected %}
+  <div class="sync-notice">
+    <strong>Browser sync is ready to configure.</strong>
+    <p>Install the parent-assisted Chrome helper, then connect it using the secure setup page.</p>
+    <a class="portal-link" href="{{ url_for('sync_setup') }}">Set up browser sync →</a>
+  </div>
+  {% else %}
   <div class="sync-notice">
     <strong>School sync is not connected yet.</strong>
     <p>This date selector is ready, but MyClassBoard has not provided an approved diary API connection for SAM-STUDY. No school homework is being guessed or copied from your personal task list.</p>
   </div>
   {% endif %}
   <div class="diary-date-label">{{ selected_diary_date_label }}</div>
+  {% if school_diary_sync %}
+    <p class="diary-sync-status">Last checked: {{ school_diary_sync.synced_at }} · {{ school_diary_sync.entry_count }} entry/entries synced for {{ school_diary_sync.subject }}</p>
+  {% endif %}
   <div class="school-diary-list">
     {% for entry in school_diary_entries %}
       <article class="school-diary-entry">
