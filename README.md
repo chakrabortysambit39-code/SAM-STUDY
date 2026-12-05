@@ -69,7 +69,7 @@ Your subjects, homework and planner sessions are stored locally in \`sam_study.d
 - **Port 5000 is busy:** close the other app using it, or change the final line in \`app.py\` to \`app.run(debug=True, port=5001)\` and open \`http://127.0.0.1:5001\`.
 - **Page does not load:** make sure the terminal still shows Flask running and use the exact local address above.
 
-This is a local development version. Before putting it on the public internet, add authentication, CSRF protection, secure production settings and database backups.
+This version includes a single-user login, CSRF tokens on all forms, secure session-cookie settings on Render, and a public health-check endpoint. Set a strong APP_PASSWORD and SECRET_KEY in the Render dashboard before using the site.
 
 
 ## Deploy on GitHub + Render
@@ -85,6 +85,6 @@ This is a local development version. Before putting it on the public internet, a
 6. Deploy. Render will provide a public \`onrender.com\` URL.
 
 ### Important database note
-This Phase 1 version uses SQLite. Render's ordinary service filesystem is ephemeral, so homework and planner data may disappear after a redeploy, restart, or instance replacement. Do not rely on this deployment for permanent records yet. For persistent online use, Phase 2 should migrate the app to Render PostgreSQL (recommended) or attach a supported persistent disk.
+This version uses SQLite on a Render persistent disk. The disk must be mounted at `/var/data`, with `DATABASE_PATH=/var/data/sam_study.db`. Persistent disks are not a substitute for backups. Keep periodic copies of important data.
 
 Groq is not called in Phase 1. Add \`GROQ_API_KEY\` as a Render environment variable only when we implement the AI tutor. Never commit API keys to GitHub.
