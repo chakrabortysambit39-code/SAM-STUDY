@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div>
+    <div class="eyebrow">YOUR PERSONAL STUDY SPACE</div>
+    <h1>Good to see you, <span>Scholar.</span> 👋</h1>
+    <p class="muted">{{ today_label }} · Let's make today count.</p>
+  </div>
+  <div class="top-pill"><span class="online-dot"></span> Your workspace is ready</div>
+</header>
+
+<section class="welcome-card">
+  <div class="welcome-copy">
+    <div class="eyebrow light">A LITTLE PROGRESS EVERY DAY</div>
+    <h2>Your goals. Your pace.<br><em>Your progress.</em></h2>
+    <p>Plan your work, finish your homework and make time to learn something new.</p>
+    <a class="white-button" href="#homework">View my tasks <span>→</span></a>
+  </div>
+  <div class="welcome-art" aria-hidden="true">
+    <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+    <div class="book-emoji">📚</div><div class="spark spark-one">✦</div><div class="spark spark-two">✧</div>
+  </div>
+</section>
+
+<section class="stats-grid">
+  <article class="stat-card"><div class="stat-top"><span>Pending homework</span><span class="stat-icon purple">☷</span></div><strong>{{ pending }}</strong><small>Tasks to complete</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Completed</span><span class="stat-icon green">✓</span></div><strong>{{ done }}</strong><small>Tasks finished</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Subjects</span><span class="stat-icon orange">▤</span></div><strong>{{ subjects|length }}</strong><small>Ready to study</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Task progress</span><span class="stat-icon blue">↗</span></div><strong>{{ progress }}%</strong><small>Overall completion</small></article>
+</section>
+
+<div class="content-grid">
+  <section class="panel homework-panel" id="homework">
+    <div class="panel-heading">
+      <div><div class="eyebrow">STAY ON TRACK</div><h2>Homework tracker</h2></div>
+      <span class="count-badge">{{ pending }} pending</span>
+    </div>
+    <form class="add-form" action="{{ url_for('add_homework') }}" method="post">
+      <label class="field full"><span>Homework task</span><input name="title" placeholder="e.g. Complete Maths exercise 4.2" required maxlength="120"></label>
+      <label class="field"><span>Subject</span><select name="subject_id"><option value="">Choose subject</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Due date</span><input type="date" name="due_date"></label>
+      <label class="field"><span>Priority</span><select name="priority"><option>Normal</option><option>High</option><option>Low</option></select></label>
+      <button class="primary-button add-button" type="submit">＋ Add homework</button>
+    </form>
+    <div class="task-list">
+      {% for task in homework %}
+      <article class="task-row {% if task.completed %}is-done{% endif %}">
+        <form action="{{ url_for('toggle_homework', item_id=task.id) }}" method="post">
+          <button class="check-button" title="Mark complete" aria-label="Toggle completion">{% if task.completed %}✓{% endif %}</button>
+        </form>
+        <div class="task-info">
+          <strong>{{ task.title }}</strong>
+          <small>{% if task.subject_name %}<span class="subject-dot" style="background:{{ task.subject_color }}"></span>{{ task.subject_name }}{% else %}No subject{% endif %}{% if task.due_date %} · Due {{ task.due_date }}{% endif %}</small>
+        </div>
+        <span class="priority priority-{{ task.priority|lower }}">{{ task.priority }}</span>
+        <form action="{{ url_for('delete_homework', item_id=task.id) }}" method="post" onsubmit="return confirm('Delete this homework task?')">
+          <button class="delete-button" title="Delete task" aria-label="Delete task">×</button>
+        </form>
+      </article>
+      {% else %}
+      <div class="empty-state"><span>🎉</span><strong>No homework yet</strong><p>Add your first task above and keep everything organised.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel planner-panel" id="planner">
+    <div class="panel-heading">
+      <div><div class="eyebrow">MAKE TIME TO LEARN</div><h2>Today's planner</h2></div>
+      <span class="date-chip">{{ today }}</span>
+    </div>
+    <form class="planner-form" action="{{ url_for('add_session') }}" method="post">
+      <label class="field full"><span>Study session</span><input name="title" placeholder="e.g. Revise fractions" required maxlength="100"></label>
+      <label class="field"><span>Subject</span><select name="subject_id"><option value="">Choose subject</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Date</span><input type="date" name="session_date" value="{{ today }}" required></label>
+      <label class="field"><span>Start time</span><input type="time" name="start_time" value="17:00" required></label>
+      <label class="field"><span>Duration (minutes)</span><input type="number" name="duration" value="30" min="5" max="240" required></label>
+      <button class="primary-button" type="submit">＋ Add study session</button>
+    </form>
+    <div class="session-list">
+      {% for session in sessions %}
+      <article class="session-row">
+        <div class="session-time">{{ session.start_time }}</div>
+        <div class="timeline-mark"></div>
+        <div class="session-info"><strong>{{ session.title }}</strong><small>{{ session.subject_name or 'General study' }} · {{ session.duration }} min</small></div>
+        <form action="{{ url_for('delete_session', session_id=session.id) }}" method="post"><button class="delete-button" title="Delete session">×</button></form>
+      </article>
+      {% else %}
+      <div class="empty-state compact"><span>🗓️</span><strong>Your day is open</strong><p>Add a study session to plan your time.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel subjects-panel">
+  <div class="panel-heading"><div><div class="eyebrow">YOUR LEARNING AREAS</div><h2>My subjects</h2></div><span class="muted small-text">Your Grade 7 subjects</span></div>
+  <div class="subject-grid">
+    {% for subject in subjects %}
+    <div class="subject-card"><span class="subject-color" style="background:{{ subject.color }}"></span><strong>{{ subject.name }}</strong><span class="subject-arrow">↗</span></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
