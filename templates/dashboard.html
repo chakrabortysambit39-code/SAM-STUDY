@@ -37,6 +37,7 @@
       <span class="count-badge">{{ pending }} pending</span>
     </div>
     <form class="add-form" action="{{ url_for('add_homework') }}" method="post">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
       <label class="field full"><span>Homework task</span><input name="title" placeholder="e.g. Complete Maths exercise 4.2" required maxlength="120"></label>
       <label class="field"><span>Subject</span><select name="subject_id"><option value="">Choose subject</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
       <label class="field"><span>Due date</span><input type="date" name="due_date"></label>
@@ -47,6 +48,7 @@
       {% for task in homework %}
       <article class="task-row {% if task.completed %}is-done{% endif %}">
         <form action="{{ url_for('toggle_homework', item_id=task.id) }}" method="post">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <button class="check-button" title="Mark complete" aria-label="Toggle completion">{% if task.completed %}✓{% endif %}</button>
         </form>
         <div class="task-info">
@@ -55,6 +57,7 @@
         </div>
         <span class="priority priority-{{ task.priority|lower }}">{{ task.priority }}</span>
         <form action="{{ url_for('delete_homework', item_id=task.id) }}" method="post" onsubmit="return confirm('Delete this homework task?')">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <button class="delete-button" title="Delete task" aria-label="Delete task">×</button>
         </form>
       </article>
@@ -70,6 +73,7 @@
       <span class="date-chip">{{ today }}</span>
     </div>
     <form class="planner-form" action="{{ url_for('add_session') }}" method="post">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
       <label class="field full"><span>Study session</span><input name="title" placeholder="e.g. Revise fractions" required maxlength="100"></label>
       <label class="field"><span>Subject</span><select name="subject_id"><option value="">Choose subject</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
       <label class="field"><span>Date</span><input type="date" name="session_date" value="{{ today }}" required></label>
@@ -83,7 +87,8 @@
         <div class="session-time">{{ session.start_time }}</div>
         <div class="timeline-mark"></div>
         <div class="session-info"><strong>{{ session.title }}</strong><small>{{ session.subject_name or 'General study' }} · {{ session.duration }} min</small></div>
-        <form action="{{ url_for('delete_session', session_id=session.id) }}" method="post"><button class="delete-button" title="Delete session">×</button></form>
+        <form action="{{ url_for('delete_session', session_id=session.id) }}" method="post">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="delete-button" title="Delete session">×</button></form>
       </article>
       {% else %}
       <div class="empty-state compact"><span>🗓️</span><strong>Your day is open</strong><p>Add a study session to plan your time.</p></div>
