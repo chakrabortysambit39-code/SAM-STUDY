@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAM-STUDY Diary Sync</title>
+<style>
+body{width:320px;margin:0;padding:18px;font:13px/1.5 Arial,sans-serif;color:#20263a;background:#f7f8fc}h1{font-size:17px;margin:0 0 6px}p{color:#5d667a;margin:0 0 12px}label{display:block;font-weight:700;margin:12px 0 6px}input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #ccd2e0;border-radius:8px;font:12px monospace}button{width:100%;margin-top:12px;padding:10px;border:0;border-radius:8px;background:#6575e8;color:white;font-weight:700;cursor:pointer}#status{font-size:11px;margin-top:10px;overflow-wrap:anywhere}.note{font-size:11px;margin-top:12px;color:#737c90}
+</style></head><body>
+<h1>SAM-STUDY Diary Sync</h1><p>Connect this helper to SAM-STUDY. It never asks for your MyClassBoard password.</p>
+<label for="syncToken">Private sync token</label><input id="syncToken" type="password" autocomplete="off" placeholder="Paste token from SAM-STUDY /sync-setup">
+<button id="save">Save connection</button><div id="status" role="status"></div>
+<p class="note">After saving, open VConnect → Classroom → Diary, choose a date and subject tab, then use the Sync button on the page.</p>
+<script src="popup.js"></script></body></html>
