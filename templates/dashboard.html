@@ -30,6 +30,47 @@
   <article class="stat-card"><div class="stat-top"><span>Task progress</span><span class="stat-icon blue">↗</span></div><strong>{{ progress }}%</strong><small>Overall completion</small></article>
 </section>
 
+<section class="panel school-diary-panel" id="school-diary">
+  <div class="panel-heading diary-heading">
+    <div>
+      <div class="eyebrow">YOUR SCHOOL HOMEWORK</div>
+      <h2>MyClassBoard diary</h2>
+      <p class="muted">Choose a date to view that day's school diary.</p>
+    </div>
+    <span class="count-badge">Diary</span>
+  </div>
+  <form class="diary-date-form" method="get" action="{{ url_for('dashboard') }}#school-diary">
+    <label class="field">
+      <span>Select school date</span>
+      <input type="date" name="diary_date" value="{{ selected_diary_date }}" max="{{ today }}" required>
+    </label>
+    <button class="primary-button" type="submit">Show homework</button>
+    <a class="portal-link" href="https://vconnect.myclassboard.com/StudentERP/StaffDiaryToStudent_CalenderView?type=1" target="_blank" rel="noopener">Open VConnect ↗</a>
+  </form>
+  {% if not school_sync_connected %}
+  <div class="sync-notice">
+    <strong>School sync is not connected yet.</strong>
+    <p>This date selector is ready, but MyClassBoard has not provided an approved diary API connection for SAM-STUDY. No school homework is being guessed or copied from your personal task list.</p>
+  </div>
+  {% endif %}
+  <div class="diary-date-label">{{ selected_diary_date_label }}</div>
+  <div class="school-diary-list">
+    {% for entry in school_diary_entries %}
+      <article class="school-diary-entry">
+        <div class="school-diary-subject">{{ entry.subject }}</div>
+        <p>{{ entry.description }}</p>
+        <small>From {{ entry.source }} · Synced {{ entry.synced_at }}</small>
+      </article>
+    {% else %}
+      <div class="empty-state compact">
+        <span>📘</span>
+        <strong>No synced school homework for this date</strong>
+        <p>When the authorised MyClassBoard connection is available, entries for this date will appear here.</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
 <div class="content-grid">
   <section class="panel homework-panel" id="homework">
     <div class="panel-heading">
