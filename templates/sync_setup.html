@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Browser Sync · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div>
+    <div class="eyebrow">PARENT-ASSISTED CONNECTION</div>
+    <h1>MyClassBoard <span>Browser Sync</span></h1>
+    <p class="muted">Connect the Chrome helper without sharing your school login.</p>
+  </div>
+</header>
+<section class="panel sync-setup-panel">
+  <div class="panel-heading">
+    <div><div class="eyebrow">PRIVATE CONNECTION TOKEN</div><h2>Connect your browser helper</h2></div>
+    <span class="count-badge">Keep private</span>
+  </div>
+  {% if sync_token %}
+    <p class="sync-setup-copy">Copy this token into the SAM-STUDY MyClassBoard Helper extension. It lets the helper send diary text to this account. It is not your school password.</p>
+    <label class="field full"><span>Sync token</span><input id="sync-token" type="password" readonly value="{{ sync_token }}" autocomplete="off"></label>
+    <div class="sync-setup-actions">
+      <button class="primary-button" type="button" id="show-token">Show token</button>
+      <button class="primary-button" type="button" id="copy-token">Copy token</button>
+    </div>
+    <p class="sync-setup-warning">Treat this token like a password. Only enter it into the SAM-STUDY helper on the computer where your parent approves the setup. Never post it publicly or commit it to GitHub.</p>
+  {% else %}
+    <div class="sync-notice"><strong>Browser sync is not configured.</strong><p>The server administrator must set SCHOOL_SYNC_TOKEN in Render's private environment settings.</p></div>
+  {% endif %}
+  <div class="sync-steps">
+    <h3>How to use the helper</h3>
+    <ol>
+      <li>Install the unpacked <code>browser-helper</code> folder in Chrome using <code>chrome://extensions</code> and Developer mode.</li>
+      <li>Open the helper, paste the sync token, and save.</li>
+      <li>Open VConnect → Classroom → Diary.</li>
+      <li>Select one subject tab and a date, then press <strong>Sync selected subject</strong>.</li>
+      <li>Repeat for other subjects on the same date.</li>
+    </ol>
+    <p class="muted">The helper reads only the visible diary table. It does not read marks, attendance, fees, messages, or your school password. A parent should supervise installation and use.</p>
+  </div>
+</section>
+<script>
+  const token = document.getElementById('sync-token');
+  document.getElementById('show-token')?.addEventListener('click', () => {
+    token.type = token.type === 'password' ? 'text' : 'password';
+  });
+  document.getElementById('copy-token')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(token.value);
+      document.getElementById('copy-token').textContent = 'Copied!';
+    } catch (error) {
+      token.type = 'text';
+      token.select();
+      document.execCommand('copy');
+      token.type = 'password';
+      document.getElementById('copy-token').textContent = 'Copied!';
+    }
+  });
+</script>
+{% endblock %}
