@@ -308,54 +308,54 @@ def import_school_diary():
     diary_date = str(payload.get("diary_date", "")).strip()
     subject = str(payload.get("subject", "")).strip()[:80]
     entries = payload.get("entries", [])
+    confirmed_empty = payload.get("confirmed_empty") is True
     try:
         datetime.strptime(diary_date, "%Y-%m-%d")
     except ValueError:
         return jsonify({"ok": False, "error": "Invalid diary date"}), 400
     if not subject or not isinstance(entries, list) or len(entries) > 100:
         return jsonify({"ok": False, "error": "Invalid subject or entry list"}), 400
+    if not entries and not confirmed_empty:
+        return jsonify({"ok": False, "error": "No diary rows were detected; nothing was changed"}), 400
+
+    cleaned = []
+    seen = set()
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        description = str(item.get("description", "")).strip()[:4000]
+        source_entry_id = str(item.get("source_entry_id", "")).strip()[:120] or None
+        if description and description not in seen:
+            cleaned.append((description, source_entry_id))
+            seen.add(description)
 
     now = datetime.now().isoformat(timespec="seconds")
-    added = 0
-    skipped = 0
     with get_db() as db:
-        for item in entries:
-            if not isinstance(item, dict):
-                skipped += 1
-                continue
-            description = str(item.get("description", "")).strip()[:4000]
-            source_entry_id = str(item.get("source_entry_id", "")).strip()[:120] or None
-            if not description:
-                skipped += 1
-                continue
-            exists = db.execute(
-                """SELECT id FROM school_diary_entries
-                   WHERE diary_date = ? AND subject = ? AND description = ? LIMIT 1""",
-                (diary_date, subject, description)
-            ).fetchone()
-            if exists:
-                skipped += 1
-                continue
+        # Replace only the selected date + subject, so old edited diary text won't linger.
+        db.execute(
+            "DELETE FROM school_diary_entries WHERE diary_date = ? AND subject = ?",
+            (diary_date, subject)
+        )
+        for description, source_entry_id in cleaned:
             db.execute(
                 """INSERT INTO school_diary_entries
                    (diary_date, subject, description, source, source_entry_id, synced_at)
                    VALUES (?, ?, ?, 'MyClassBoard', ?, ?)""",
                 (diary_date, subject, description, source_entry_id, now)
             )
-            added += 1
         db.execute(
             """INSERT INTO school_diary_syncs(diary_date, subject, synced_at, entry_count)
                VALUES (?, ?, ?, ?)
                ON CONFLICT(diary_date, subject) DO UPDATE SET
                  synced_at=excluded.synced_at, entry_count=excluded.entry_count""",
-            (diary_date, subject, now, len(entries) - skipped)
+            (diary_date, subject, now, len(cleaned))
         )
     return jsonify({
         "ok": True,
         "diary_date": diary_date,
         "subject": subject,
-        "added": added,
-        "already_present_or_skipped": skipped
+        "synced": len(cleaned),
+        "message": "No diary entries found for this date and subject." if not cleaned else "Diary entries synced."
     })
 
 
