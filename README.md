@@ -1,90 +1,70 @@
-# SAM-STUDY v1.0 — Phase 1
+# SAM-STUDY v1.1 — Phase 1
 
-A local student dashboard built with Flask, SQLite, HTML, CSS and JavaScript-free forms.
+A private Grade 7 study dashboard built with Flask, SQLite, HTML and CSS.
 
-## Phase 1 features
-- Grade 7 subject list (editable in \`app.py\`)
+## Features
+- Grade 7 subjects
 - Add, complete and delete homework
 - Homework due dates and priority
 - Add and delete study sessions
-- Dashboard counts and task completion percentage
-- SQLite database created automatically
+- Dashboard stats and completion percentage
+- Single-user sign-in, secure session cookies on Render, and CSRF protection for all forms
 
-Groq is included in the dependencies and \`.env.example\` is prepared for Phase 3. No API call is made in Phase 1, so you do not need an API key to run this version.
+Groq is included for a future AI tutor phase. No Groq API call is made in Phase 1.
 
-## Windows setup
+## Run locally on Windows
 
-1. Install Python 3.10 or newer from https://www.python.org/downloads/
-   During installation, tick **Add Python to PATH**.
-2. Extract the \`SAM-STUDY\` folder.
-3. Open the folder in File Explorer.
-4. Click the address bar, type \`cmd\`, and press Enter.
-5. Create a virtual environment:
+1. Install Python 3.10 or newer from https://www.python.org/downloads/ and select **Add Python to PATH**.
+2. Open the project folder, type `cmd` in File Explorer's address bar and press Enter.
+3. Create and activate a virtual environment:
 
-   \`\`\`powershell
+   ```powershell
    py -m venv .venv
-   \`\`\`
+   .venv\\Scripts\\activate
+   ```
 
-6. Activate it:
+4. Install packages:
 
-   \`\`\`powershell
-   .venv\Scripts\activate
-   \`\`\`
-
-   If PowerShell blocks activation, use Command Prompt (cmd) as described above. In PowerShell, you can instead run:
-   \`.\.venv\Scripts\Activate.ps1\`
-
-7. Install packages:
-
-   \`\`\`powershell
+   ```powershell
    py -m pip install --upgrade pip
    pip install -r requirements.txt
-   \`\`\`
+   ```
 
-8. Start the app:
+5. Copy `.env.example` to `.env`. Set a long random `SECRET_KEY` and choose a private `APP_PASSWORD`. The default username is `student`; you can change it with `APP_USERNAME`.
+6. Start the app:
 
-   \`\`\`powershell
+   ```powershell
    py app.py
-   \`\`\`
+   ```
 
-9. Open this address in your browser:
+7. Open http://127.0.0.1:5000 and sign in.
 
-   http://127.0.0.1:5000
-
-Keep the terminal window open while using the app. Press \`Ctrl+C\` in the terminal to stop it.
-
-## Optional environment setup
-
-Copy \`.env.example\` to \`.env\` and set a random \`SECRET_KEY\`.
-For the future Groq tutor, create an API key from the official Groq console and put it in \`GROQ_API_KEY\`. Never share your API key or commit \`.env\` to GitHub.
-
-## Data storage
-
-Your subjects, homework and planner sessions are stored locally in \`sam_study.db\` in this folder. Back up that file if you want to preserve your data.
-
-## Troubleshooting
-
-- **\`py\` is not recognized:** reinstall Python and select Add Python to PATH, then reopen the terminal.
-- **\`No module named flask\`:** activate \`.venv\` and run \`pip install -r requirements.txt\` again.
-- **Port 5000 is busy:** close the other app using it, or change the final line in \`app.py\` to \`app.run(debug=True, port=5001)\` and open \`http://127.0.0.1:5001\`.
-- **Page does not load:** make sure the terminal still shows Flask running and use the exact local address above.
-
-This version includes a single-user login, CSRF tokens on all forms, secure session-cookie settings on Render, and a public health-check endpoint. Set a strong APP_PASSWORD and SECRET_KEY in the Render dashboard before using the site.
-
+Keep the terminal open while using the app. Press `Ctrl+C` to stop it. The local SQLite file is `sam_study.db` in the project folder; back it up to preserve local data.
 
 ## Deploy on GitHub + Render
 
-1. Create a new GitHub repository named \`SAM-STUDY\` (Public or Private).
-2. Upload the contents of this project folder to the repository root. Do not upload \`.env\`, \`.venv\`, or \`sam_study.db\`.
-3. In Render, choose **New → Web Service**, connect GitHub, and select \`SAM-STUDY\`.
-4. Use these settings:
-   - Runtime: Python 3
-   - Build command: \`pip install -r requirements.txt\`
-   - Start command: \`gunicorn app:app\`
-5. Add environment variable \`SECRET_KEY\` with a long random value. Do not put secrets in GitHub.
-6. Deploy. Render will provide a public \`onrender.com\` URL.
+The repository is https://github.com/chakrabortysambit39-code/SAM-STUDY.
 
-### Important database note
-This version uses SQLite on a Render persistent disk. The disk must be mounted at `/var/data`, with `DATABASE_PATH=/var/data/sam_study.db`. Persistent disks are not a substitute for backups. Keep periodic copies of important data.
+The Render web service is already created in Singapore. Its build command is `pip install -r requirements.txt` and its start command is `gunicorn app:app`.
 
-Groq is not called in Phase 1. Add \`GROQ_API_KEY\` as a Render environment variable only when we implement the AI tutor. Never commit API keys to GitHub.
+Required Render environment variables:
+- `SECRET_KEY`: a long random secret (already configured)
+- `APP_USERNAME`: sign-in username (currently `student`)
+- `APP_PASSWORD`: private sign-in password (already configured; change it in Render if you want to replace it)
+
+Set or change secrets only in Render's **Environment** page. Do not put them in GitHub or send them in messages.
+
+## Important: online data storage
+
+The current Render service is on the free plan and has **no persistent disk attached**. It uses SQLite in the service's temporary filesystem. Homework and planner entries may disappear after a restart, redeploy or instance replacement. Treat this hosted version as a demo and do not rely on it as the only copy of important schoolwork.
+
+For persistent online storage, the service needs a Render plan that supports a persistent disk. Attach a disk mounted at `/var/data` and set `DATABASE_PATH=/var/data/sam_study.db` in the service environment. Keep backups even after persistent storage is configured.
+
+## Troubleshooting
+
+- **`py` is not recognized:** reinstall Python and select Add Python to PATH.
+- **`No module named flask`:** activate `.venv` and run `pip install -r requirements.txt`.
+- **Login unavailable:** confirm `APP_PASSWORD` is set in the environment.
+- **Page does not load:** check the terminal locally or the Render service logs.
+
+Never commit `.env`, `.venv`, `sam_study.db`, or any API key to GitHub.
