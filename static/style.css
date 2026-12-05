@@ -20,3 +20,5 @@
 .school-diary-entry p{font-size:12px;line-height:1.6;color:#46516b;margin:6px 0}
 .school-diary-entry small{font-size:9px;color:#9aa2b2}
 @media(max-width:700px){.diary-date-form{align-items:stretch}.diary-date-form .field{width:100%}.diary-date-form .primary-button{width:100%}}
+
+.diary-sync-status{font-size:10px;color:#43876c;margin:4px 0 10px}
