@@ -119,6 +119,17 @@ def init_db():
                 duration INTEGER NOT NULL DEFAULT 30,
                 FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL
             );
+            CREATE TABLE IF NOT EXISTS school_diary_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                diary_date TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                description TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT 'MyClassBoard',
+                source_entry_id TEXT,
+                synced_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_school_diary_date
+                ON school_diary_entries(diary_date);
         """)
         if db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] == 0:
             db.executemany(
@@ -136,8 +147,18 @@ def init_db():
 @login_required
 def dashboard():
     today = date.today().isoformat()
+    requested_date = request.args.get("diary_date", today)
+    try:
+        selected_diary_date = datetime.strptime(requested_date, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        selected_diary_date = today
+
     with get_db() as db:
         subjects = db.execute("SELECT * FROM subjects ORDER BY name").fetchall()
+        school_diary_entries = db.execute(
+            "SELECT * FROM school_diary_entries WHERE diary_date = ? ORDER BY subject, id",
+            (selected_diary_date,)
+        ).fetchall()
         homework = db.execute("""
             SELECT homework.*, subjects.name AS subject_name, subjects.color AS subject_color
             FROM homework LEFT JOIN subjects ON subjects.id = homework.subject_id
@@ -160,7 +181,11 @@ def dashboard():
         "dashboard.html", subjects=subjects, homework=homework,
         sessions=sessions, total=total, done=done, pending=pending,
         progress=progress, today=today,
-        today_label=date.today().strftime("%A, %d %B %Y")
+        today_label=date.today().strftime("%A, %d %B %Y"),
+        selected_diary_date=selected_diary_date,
+        selected_diary_date_label=datetime.strptime(selected_diary_date, "%Y-%m-%d").strftime("%A, %d %B %Y"),
+        school_diary_entries=school_diary_entries,
+        school_sync_connected=False
     )
 
 
