@@ -1,0 +1,184 @@
+import os
+import sqlite3
+from datetime import date, datetime
+from pathlib import Path
+
+from flask import Flask, flash, redirect, render_template, request, url_for
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "sam_study.db"
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "change-this-development-secret")
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    with get_db() as db:
+        db.executescript("""
+            CREATE TABLE IF NOT EXISTS subjects (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                color TEXT NOT NULL DEFAULT '#6478f5'
+            );
+
+            CREATE TABLE IF NOT EXISTS homework (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                subject_id INTEGER,
+                due_date TEXT,
+                priority TEXT NOT NULL DEFAULT 'Normal',
+                completed INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS study_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                subject_id INTEGER,
+                session_date TEXT NOT NULL,
+                start_time TEXT NOT NULL,
+                duration INTEGER NOT NULL DEFAULT 30,
+                FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL
+            );
+        """)
+
+        count = db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0]
+        if count == 0:
+            db.executemany(
+                "INSERT INTO subjects(name, color) VALUES (?, ?)",
+                [
+                    ("Mathematics", "#6c7cf5"),
+                    ("Science", "#18a985"),
+                    ("English", "#e5a33b"),
+                    ("Social Science", "#e47777"),
+                    ("Hindi", "#a477dc"),
+                    ("Marathi", "#3c9fc2"),
+                    ("French", "#dc78a8"),
+                ],
+            )
+
+
+@app.route("/")
+def dashboard():
+    today = date.today().isoformat()
+    with get_db() as db:
+        subjects = db.execute("SELECT * FROM subjects ORDER BY name").fetchall()
+        homework = db.execute("""
+            SELECT homework.*, subjects.name AS subject_name, subjects.color AS subject_color
+            FROM homework
+            LEFT JOIN subjects ON subjects.id = homework.subject_id
+            ORDER BY completed ASC,
+                     CASE WHEN due_date IS NULL OR due_date = '' THEN 1 ELSE 0 END,
+                     due_date ASC,
+                     CASE priority WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END,
+                     id DESC
+        """).fetchall()
+        sessions = db.execute("""
+            SELECT study_sessions.*, subjects.name AS subject_name, subjects.color AS subject_color
+            FROM study_sessions
+            LEFT JOIN subjects ON subjects.id = study_sessions.subject_id
+            WHERE session_date = ?
+            ORDER BY start_time ASC
+        """, (today,)).fetchall()
+        total = db.execute("SELECT COUNT(*) FROM homework").fetchone()[0]
+        done = db.execute("SELECT COUNT(*) FROM homework WHERE completed = 1").fetchone()[0]
+        pending = db.execute("SELECT COUNT(*) FROM homework WHERE completed = 0").fetchone()[0]
+    progress = round((done / total) * 100) if total else 0
+    return render_template(
+        "dashboard.html", subjects=subjects, homework=homework,
+        sessions=sessions, total=total, done=done, pending=pending,
+        progress=progress, today=today,
+        today_label=date.today().strftime("%A, %d %B %Y")
+    )
+
+
+@app.post("/homework/add")
+def add_homework():
+    title = request.form.get("title", "").strip()
+    subject_id = request.form.get("subject_id") or None
+    due_date = request.form.get("due_date") or None
+    priority = request.form.get("priority", "Normal")
+    if not title:
+        flash("Please enter a homework title.", "error")
+        return redirect(url_for("dashboard"))
+    if priority not in ("Low", "Normal", "High"):
+        priority = "Normal"
+    with get_db() as db:
+        db.execute(
+            """INSERT INTO homework(title, subject_id, due_date, priority, created_at)
+               VALUES (?, ?, ?, ?, ?)""",
+            (title, subject_id, due_date, priority, datetime.now().isoformat(timespec="seconds"))
+        )
+    flash("Homework added!", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/homework/<int:item_id>/toggle")
+def toggle_homework(item_id):
+    with get_db() as db:
+        db.execute(
+            "UPDATE homework SET completed = CASE completed WHEN 0 THEN 1 ELSE 0 END WHERE id = ?",
+            (item_id,)
+        )
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/homework/<int:item_id>/delete")
+def delete_homework(item_id):
+    with get_db() as db:
+        db.execute("DELETE FROM homework WHERE id = ?", (item_id,))
+    flash("Homework deleted.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/planner/add")
+def add_session():
+    title = request.form.get("title", "").strip()
+    subject_id = request.form.get("subject_id") or None
+    session_date = request.form.get("session_date") or date.today().isoformat()
+    start_time = request.form.get("start_time") or "17:00"
+    try:
+        duration = int(request.form.get("duration", "30"))
+        if duration < 5 or duration > 240:
+            raise ValueError
+    except ValueError:
+        flash("Study duration must be between 5 and 240 minutes.", "error")
+        return redirect(url_for("dashboard"))
+    if not title:
+        flash("Please enter a study session title.", "error")
+        return redirect(url_for("dashboard"))
+    with get_db() as db:
+        db.execute(
+            """INSERT INTO study_sessions(title, subject_id, session_date, start_time, duration)
+               VALUES (?, ?, ?, ?, ?)""",
+            (title, subject_id, session_date, start_time, duration)
+        )
+    flash("Study session added!", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/planner/<int:session_id>/delete")
+def delete_session(session_id):
+    with get_db() as db:
+        db.execute("DELETE FROM study_sessions WHERE id = ?", (session_id,))
+    flash("Study session deleted.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/health")
+def health():
+    return {"status": "ok", "app": "SAM-STUDY"}
+
+
+init_db()
+
+if __name__ == "__main__":
+    app.run(debug=True)
