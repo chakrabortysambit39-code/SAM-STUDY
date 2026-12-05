@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SAM-STUDY MyClassBoard Diary Sync",
+  "version": "1.0.0",
+  "description": "Parent-assisted, read-only sync of the visible MyClassBoard Classroom Diary into SAM-STUDY.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://vconnect.myclassboard.com/*",
+    "https://sam-study-sixp.onrender.com/*"
+  ],
+  "background": {"service_worker": "service-worker.js"},
+  "action": {"default_popup": "popup.html", "default_title": "SAM-STUDY Diary Sync"},
+  "content_scripts": [{
+    "matches": ["https://vconnect.myclassboard.com/StudentERP/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
