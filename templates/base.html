@@ -10,30 +10,21 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="{{ url_for('dashboard') }}">
-        <span class="brand-mark">S</span>
-        <span>SAM<span class="brand-light">-STUDY</span><small>YOUR STUDY SPACE</small></span>
-      </a>
+      <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">S</span><span>SAM<span class="brand-light">-STUDY</span><small>YOUR STUDY SPACE</small></span></a>
       <div class="nav-label">WORKSPACE</div>
       <a class="nav-link active" href="{{ url_for('dashboard') }}">▦ <span>Dashboard</span></a>
       <a class="nav-link" href="#homework">☷ <span>Homework</span></a>
       <a class="nav-link" href="#planner">▦ <span>Study planner</span></a>
-      <div class="sidebar-note">
-        <div class="note-icon">✦</div>
-        <strong>Small steps add up.</strong>
-        <p>Focus on learning a little better every day.</p>
-      </div>
-      <div class="sidebar-footer">SAM-STUDY v1.0 · PHASE 1</div>
+      <div class="sidebar-note"><div class="note-icon">✦</div><strong>Small steps add up.</strong><p>Focus on learning a little better every day.</p></div>
+      <div class="sidebar-footer">SAM-STUDY v1.1 · PRIVATE</div>
+      <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="nav-link">↪ <span>Log out</span></button>
+      </form>
     </aside>
     <main class="main-content">
       {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="flash-stack">
-            {% for category, message in messages %}
-              <div class="flash {{ category }}">{{ message }}</div>
-            {% endfor %}
-          </div>
-        {% endif %}
+        {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
       {% endwith %}
       {% block content %}{% endblock %}
       <footer class="page-footer">Made for better study days <span>✦</span></footer>
