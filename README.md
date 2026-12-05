@@ -45,6 +45,8 @@ Keep the terminal open while using the app. Press `Ctrl+C` to stop it. The local
 
 The repository is https://github.com/chakrabortysambit39-code/SAM-STUDY.
 
+The dashboard now includes a date selector and a separate MyClassBoard Diary panel. The panel filters the local school-diary cache by selected date. Live fetching is **not enabled yet**: the current student portal inspection identified the browser-side date picker, but no supported, authorised student Diary API integration has been supplied by the school. The panel clearly reports this instead of pretending that local tasks are school records.
+
 The Render web service is already created in Singapore. Its build command is `pip install -r requirements.txt` and its start command is `gunicorn app:app`.
 
 Required Render environment variables:
