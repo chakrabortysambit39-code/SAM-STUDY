@@ -1,22 +1,92 @@
 import os
+import hmac
+import secrets
 import sqlite3
 from datetime import date, datetime
+from functools import wraps
 from pathlib import Path
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "sam_study.db"
-
+DB_PATH = Path(os.environ.get("DATABASE_PATH", str(BASE_DIR / "sam_study.db")))
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-this-development-secret")
+app.secret_key = os.environ.get("SECRET_KEY")
+if not app.secret_key:
+    if os.environ.get("RENDER"):
+        raise RuntimeError("SECRET_KEY must be set in the Render environment.")
+    app.secret_key = "local-development-only-change-this-secret"
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
+)
+USERNAME = os.environ.get("APP_USERNAME", "student")
+PASSWORD = os.environ.get("APP_PASSWORD")
 
 
 def get_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def csrf_token():
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+@app.before_request
+def protect_posts():
+    if request.method == "POST":
+        supplied = request.form.get("_csrf_token", "")
+        expected = session.get("_csrf_token", "")
+        if not supplied or not expected or not hmac.compare_digest(supplied, expected):
+            return "Invalid or expired form token. Refresh the page and try again.", 400
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("logged_in"):
+            return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        if not PASSWORD:
+            return "The app administrator has not configured APP_PASSWORD yet.", 503
+        username = request.form.get("username", "")
+        password = request.form.get("password", "")
+        if hmac.compare_digest(username, USERNAME) and hmac.compare_digest(password, PASSWORD):
+            session.clear()
+            session["logged_in"] = True
+            session.permanent = True
+            flash("Welcome back!", "success")
+            destination = request.args.get("next", "")
+            return redirect(destination if destination.startswith("/") and not destination.startswith("//") else url_for("dashboard"))
+        flash("Incorrect username or password.", "error")
+    return render_template("login.html")
+
+
+@app.post("/logout")
+@login_required
+def logout():
+    session.clear()
+    flash("You have been logged out.", "success")
+    return redirect(url_for("login"))
 
 
 def init_db():
@@ -27,7 +97,6 @@ def init_db():
                 name TEXT NOT NULL UNIQUE,
                 color TEXT NOT NULL DEFAULT '#6478f5'
             );
-
             CREATE TABLE IF NOT EXISTS homework (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
@@ -38,7 +107,6 @@ def init_db():
                 created_at TEXT NOT NULL,
                 FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL
             );
-
             CREATE TABLE IF NOT EXISTS study_sessions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
@@ -49,32 +117,27 @@ def init_db():
                 FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL
             );
         """)
-
-        count = db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0]
-        if count == 0:
+        if db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] == 0:
             db.executemany(
                 "INSERT INTO subjects(name, color) VALUES (?, ?)",
                 [
-                    ("Mathematics", "#6c7cf5"),
-                    ("Science", "#18a985"),
-                    ("English", "#e5a33b"),
-                    ("Social Science", "#e47777"),
-                    ("Hindi", "#a477dc"),
-                    ("Marathi", "#3c9fc2"),
+                    ("Mathematics", "#6c7cf5"), ("Science", "#18a985"),
+                    ("English", "#e5a33b"), ("Social Science", "#e47777"),
+                    ("Hindi", "#a477dc"), ("Marathi", "#3c9fc2"),
                     ("French", "#dc78a8"),
                 ],
             )
 
 
 @app.route("/")
+@login_required
 def dashboard():
     today = date.today().isoformat()
     with get_db() as db:
         subjects = db.execute("SELECT * FROM subjects ORDER BY name").fetchall()
         homework = db.execute("""
             SELECT homework.*, subjects.name AS subject_name, subjects.color AS subject_color
-            FROM homework
-            LEFT JOIN subjects ON subjects.id = homework.subject_id
+            FROM homework LEFT JOIN subjects ON subjects.id = homework.subject_id
             ORDER BY completed ASC,
                      CASE WHEN due_date IS NULL OR due_date = '' THEN 1 ELSE 0 END,
                      due_date ASC,
@@ -83,10 +146,8 @@ def dashboard():
         """).fetchall()
         sessions = db.execute("""
             SELECT study_sessions.*, subjects.name AS subject_name, subjects.color AS subject_color
-            FROM study_sessions
-            LEFT JOIN subjects ON subjects.id = study_sessions.subject_id
-            WHERE session_date = ?
-            ORDER BY start_time ASC
+            FROM study_sessions LEFT JOIN subjects ON subjects.id = study_sessions.subject_id
+            WHERE session_date = ? ORDER BY start_time ASC
         """, (today,)).fetchall()
         total = db.execute("SELECT COUNT(*) FROM homework").fetchone()[0]
         done = db.execute("SELECT COUNT(*) FROM homework WHERE completed = 1").fetchone()[0]
@@ -101,6 +162,7 @@ def dashboard():
 
 
 @app.post("/homework/add")
+@login_required
 def add_homework():
     title = request.form.get("title", "").strip()
     subject_id = request.form.get("subject_id") or None
@@ -113,8 +175,7 @@ def add_homework():
         priority = "Normal"
     with get_db() as db:
         db.execute(
-            """INSERT INTO homework(title, subject_id, due_date, priority, created_at)
-               VALUES (?, ?, ?, ?, ?)""",
+            "INSERT INTO homework(title, subject_id, due_date, priority, created_at) VALUES (?, ?, ?, ?, ?)",
             (title, subject_id, due_date, priority, datetime.now().isoformat(timespec="seconds"))
         )
     flash("Homework added!", "success")
@@ -122,16 +183,15 @@ def add_homework():
 
 
 @app.post("/homework/<int:item_id>/toggle")
+@login_required
 def toggle_homework(item_id):
     with get_db() as db:
-        db.execute(
-            "UPDATE homework SET completed = CASE completed WHEN 0 THEN 1 ELSE 0 END WHERE id = ?",
-            (item_id,)
-        )
+        db.execute("UPDATE homework SET completed = CASE completed WHEN 0 THEN 1 ELSE 0 END WHERE id = ?", (item_id,))
     return redirect(url_for("dashboard"))
 
 
 @app.post("/homework/<int:item_id>/delete")
+@login_required
 def delete_homework(item_id):
     with get_db() as db:
         db.execute("DELETE FROM homework WHERE id = ?", (item_id,))
@@ -140,6 +200,7 @@ def delete_homework(item_id):
 
 
 @app.post("/planner/add")
+@login_required
 def add_session():
     title = request.form.get("title", "").strip()
     subject_id = request.form.get("subject_id") or None
@@ -157,8 +218,7 @@ def add_session():
         return redirect(url_for("dashboard"))
     with get_db() as db:
         db.execute(
-            """INSERT INTO study_sessions(title, subject_id, session_date, start_time, duration)
-               VALUES (?, ?, ?, ?, ?)""",
+            "INSERT INTO study_sessions(title, subject_id, session_date, start_time, duration) VALUES (?, ?, ?, ?, ?)",
             (title, subject_id, session_date, start_time, duration)
         )
     flash("Study session added!", "success")
@@ -166,6 +226,7 @@ def add_session():
 
 
 @app.post("/planner/<int:session_id>/delete")
+@login_required
 def delete_session(session_id):
     with get_db() as db:
         db.execute("DELETE FROM study_sessions WHERE id = ?", (session_id,))
@@ -181,4 +242,4 @@ def health():
 init_db()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
