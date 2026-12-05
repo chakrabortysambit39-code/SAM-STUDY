@@ -45,7 +45,7 @@ Keep the terminal open while using the app. Press `Ctrl+C` to stop it. The local
 
 The repository is https://github.com/chakrabortysambit39-code/SAM-STUDY.
 
-The dashboard now includes a date selector and a separate MyClassBoard Diary panel. The panel filters the local school-diary cache by selected date. Live fetching is **not enabled yet**: the current student portal inspection identified the browser-side date picker, but no supported, authorised student Diary API integration has been supplied by the school. The panel clearly reports this instead of pretending that local tasks are school records.
+The dashboard includes a date selector and a separate MyClassBoard Diary panel. A parent-assisted Chrome helper can send only the currently visible Diary date and subject rows to SAM-STUDY after the user presses Sync. The helper does not log into the school portal or store school credentials. Set a long random `SCHOOL_SYNC_TOKEN` in Render and open `/sync-setup` while signed into SAM-STUDY to configure the helper. Install the unpacked extension from the `browser-helper` folder using Chrome's Extensions developer mode. Use it only with parent approval and the school's terms/policies.
 
 The Render web service is already created in Singapore. Its build command is `pip install -r requirements.txt` and its start command is `gunicorn app:app`.
 
