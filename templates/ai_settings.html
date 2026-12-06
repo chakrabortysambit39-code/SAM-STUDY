@@ -27,7 +27,11 @@
     <hr class="soft-rule">
     <p class="muted">Keys entered here are encrypted with the app's server secret before being saved. The raw key is never displayed again or included in GitHub files.</p>
     <p class="muted">This app currently uses Groq. API usage may have costs or rate limits depending on your provider account. Keep the key private.</p>
-    <p class="muted">On Render's free service, local database storage is temporary. A key saved here may be lost after a restart or redeploy; a parent can instead set GROQ_API_KEY privately in Render Environment.</p>
+    {% if database_persistent %}
+    <p class="muted">Persistent database is connected. Your encrypted key and study data are stored in PostgreSQL rather than the Render service filesystem.</p>
+    {% else %}
+    <p class="muted">Persistent database is not connected yet. Until DATABASE_URL is configured, saved keys and study data remain in the Render service's temporary SQLite file.</p>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

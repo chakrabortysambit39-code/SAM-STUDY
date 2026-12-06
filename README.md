@@ -1,6 +1,6 @@
 # SAM-STUDY v2.0 — Personal Learning Workspace
 
-A private Grade 7 study dashboard built with Flask, SQLite, HTML and CSS.
+A private Grade 7 learning platform built with Flask, HTML and CSS. SQLite is used for local development; PostgreSQL can be connected for durable hosted storage.
 
 ## Features
 - Grade 7 subjects
@@ -10,7 +10,7 @@ A private Grade 7 study dashboard built with Flask, SQLite, HTML and CSS.
 - Dashboard stats and completion percentage
 - Single-user sign-in, secure session cookies on Render, and CSRF protection for all forms
 
-Groq is included for a future AI tutor phase. No Groq API call is made in Phase 1.
+The AI Mentor and AI Study Studio use Groq's API. Configure a private Groq key before making AI requests.
 
 ## Run locally on Windows
 
@@ -58,9 +58,17 @@ Set or change secrets only in Render's **Environment** page. Do not put them in 
 
 ## Important: online data storage
 
-The current Render service is on the free plan and has **no persistent disk attached**. It uses SQLite in the service's temporary filesystem. Homework and planner entries may disappear after a restart, redeploy or instance replacement. Treat this hosted version as a demo and do not rely on it as the only copy of important schoolwork.
+The Render web service is currently on the free plan. Its local filesystem is temporary, so SQLite is only a local-development fallback and must not be used as the long-term online database.
 
-For persistent online storage, the service needs a Render plan that supports a persistent disk. Attach a disk mounted at `/var/data` and set `DATABASE_PATH=/var/data/sam_study.db` in the service environment. Keep backups even after persistent storage is configured.
+For a no-cost persistent database option, create a PostgreSQL project with Neon (ask a parent to supervise account setup). The Neon Free plan currently includes 1 GB of storage per project; its compute scales to zero after inactivity, but the stored database remains. The free plan has compute and network quotas, and the database may be suspended when those quotas are exhausted. Review the current Neon plan details before relying on it: https://neon.com/pricing
+
+1. Create a Neon project in a nearby Asia-Pacific region.
+2. Copy its PostgreSQL connection string (use the pooled connection string if Neon offers one).
+3. In the Render service Environment page, add an environment variable named DATABASE_URL and paste the connection string directly there. Do not put it in GitHub or send it in a chat message.
+4. Deploy the latest main branch. At startup, SAM-STUDY creates the PostgreSQL schema. If the old local SQLite database file is still present, the app attempts a one-time import of its records into PostgreSQL.
+5. Open AI Settings. Once the page reports that the persistent database is connected, the notes, quizzes, flashcards, homework, diary records and encrypted AI-key setting use PostgreSQL.
+
+If Render has already discarded the old SQLite file, the app cannot recover its contents; make a backup before changing databases whenever the old file is available. Keep periodic backups even with PostgreSQL. Render's free web service can still spin down after inactivity, but the database data will no longer depend on its filesystem.
 
 ## Troubleshooting
 
@@ -74,7 +82,7 @@ Never commit `.env`, `.venv`, `sam_study.db`, or any API key to GitHub.
 
 ## SAM-STUDY 2.0 — Personal Learning Workspace
 
-The upgraded platform adds:
+The platform includes:
 - Notes Library: create, edit, search and organise notes by subject and chapter.
 - SAM AI Mentor: a private study chat with age-appropriate, step-by-step tutoring.
 - AI Study Studio: generate revision notes from a topic or pasted source material, then save them to Notes.
@@ -89,7 +97,7 @@ The upgraded platform adds:
 3. Paste the Groq API key and choose a model. The default is openai/gpt-oss-20b.
 4. Save, then open AI Mentor or AI Study Studio.
 
-The key is encrypted server-side before it is stored in SQLite. It is not returned to the page after saving, placed in browser JavaScript, or committed to GitHub. The server uses a maximum of 40 AI requests per day for this single-user app. Groq API usage may be subject to account rate limits or charges; review the provider dashboard.
+The key is encrypted server-side before it is stored in the configured database. It is not returned to the page after saving, placed in browser JavaScript, or committed to GitHub. The server uses a maximum of 40 AI requests per day for this single-user app. Groq API usage may be subject to account rate limits or charges; review the provider dashboard.
 
 For a server-managed key, set GROQ_API_KEY in Render's private Environment settings. When this environment variable is present, it takes priority over a key saved in the app.
 

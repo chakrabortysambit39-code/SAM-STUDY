@@ -29,12 +29,13 @@ USERNAME = os.environ.get("APP_USERNAME", "student")
 PASSWORD = os.environ.get("APP_PASSWORD")
 
 
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+from database import connect_database
+
+
 def get_db():
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    return connect_database(DATABASE_URL, DB_PATH)
 
 
 def csrf_token():
@@ -151,7 +152,7 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_school_diary_date
                 ON school_diary_entries(diary_date);
         """)
-        if db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] == 0:
+        if db.execute("SELECT COUNT(*) AS row_count FROM subjects").fetchone()["row_count"] == 0:
             db.executemany(
                 "INSERT INTO subjects(name, color) VALUES (?, ?)",
                 [
@@ -161,6 +162,91 @@ def init_db():
                     ("French", "#dc78a8"),
                 ],
             )
+
+
+def migrate_existing_sqlite_data():
+    """Best-effort one-time copy of the old SQLite database into PostgreSQL."""
+    if not DATABASE_URL or not DB_PATH.exists():
+        return
+
+    source = sqlite3.connect(DB_PATH)
+    source.row_factory = sqlite3.Row
+    stat = DB_PATH.stat()
+    migration_key = "sqlite-import-" + str(stat.st_size) + "-" + str(stat.st_mtime_ns)
+    tables = [
+        ("subjects", ["id"]),
+        ("homework", ["id"]),
+        ("study_sessions", ["id"]),
+        ("school_diary_entries", ["id"]),
+        ("school_diary_syncs", ["diary_date", "subject"]),
+        ("notes", ["id"]),
+        ("ai_settings", ["id"]),
+        ("ai_messages", ["id"]),
+        ("ai_usage", ["usage_date"]),
+        ("flashcards", ["id"]),
+        ("quizzes", ["id"]),
+        ("quiz_attempts", ["id"]),
+    ]
+    serial_tables = [
+        "subjects", "homework", "study_sessions", "school_diary_entries",
+        "notes", "ai_messages", "flashcards", "quizzes",
+    ]
+    try:
+        available = {
+            row["name"] for row in source.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        with get_db() as target:
+            target.execute(
+                "CREATE TABLE IF NOT EXISTS sam_migrations "
+                "(migration_key TEXT PRIMARY KEY, completed_at TEXT NOT NULL)"
+            )
+            completed = target.execute(
+                "SELECT migration_key FROM sam_migrations WHERE migration_key = ?",
+                (migration_key,),
+            ).fetchone()
+            if completed:
+                return
+
+            copied = 0
+            for table, conflict_columns in tables:
+                if table not in available:
+                    continue
+                rows = source.execute("SELECT * FROM " + table).fetchall()
+                if not rows:
+                    continue
+                columns = [item[1] for item in source.execute("PRAGMA table_info(" + table + ")")]
+                column_sql = ", ".join(columns)
+                placeholders = ", ".join(["?"] * len(columns))
+                conflicts = ", ".join(conflict_columns)
+                updates = [col for col in columns if col not in conflict_columns]
+                if updates:
+                    action = "DO UPDATE SET " + ", ".join(
+                        col + " = EXCLUDED." + col for col in updates
+                    )
+                else:
+                    action = "DO NOTHING"
+                statement = (
+                    "INSERT INTO " + table + " (" + column_sql + ") VALUES (" + placeholders + ") "
+                    "ON CONFLICT (" + conflicts + ") " + action
+                )
+                for row in rows:
+                    target.execute(statement, tuple(row[col] for col in columns))
+                    copied += 1
+
+            for table in serial_tables:
+                target.execute(
+                    "SELECT setval(pg_get_serial_sequence('" + table + "', 'id'), "
+                    "COALESCE(MAX(id), 1), COUNT(*) > 0) FROM " + table
+                )
+            target.execute(
+                "INSERT INTO sam_migrations(migration_key, completed_at) VALUES (?, ?)",
+                (migration_key, datetime.now().isoformat(timespec="seconds")),
+            )
+        app.logger.info("Copied %s rows from the previous SQLite database into PostgreSQL.", copied)
+    finally:
+        source.close()
 
 
 @app.route("/")
@@ -197,9 +283,9 @@ def dashboard():
             FROM study_sessions LEFT JOIN subjects ON subjects.id = study_sessions.subject_id
             WHERE session_date = ? ORDER BY start_time ASC
         """, (today,)).fetchall()
-        total = db.execute("SELECT COUNT(*) FROM homework").fetchone()[0]
-        done = db.execute("SELECT COUNT(*) FROM homework WHERE completed = 1").fetchone()[0]
-        pending = db.execute("SELECT COUNT(*) FROM homework WHERE completed = 0").fetchone()[0]
+        total = db.execute("SELECT COUNT(*) AS row_count FROM homework").fetchone()["row_count"]
+        done = db.execute("SELECT COUNT(*) AS row_count FROM homework WHERE completed = 1").fetchone()["row_count"]
+        pending = db.execute("SELECT COUNT(*) AS row_count FROM homework WHERE completed = 0").fetchone()["row_count"]
     progress = round((done / total) * 100) if total else 0
     return render_template(
         "dashboard.html", subjects=subjects, homework=homework,
@@ -361,13 +447,14 @@ def import_school_diary():
 
 @app.route("/health")
 def health():
-    return {"status": "ok", "app": "SAM-STUDY"}
+    return {"status": "ok", "app": "SAM-STUDY", "version": "2.1", "database": "postgres" if DATABASE_URL else "sqlite"}
 
 
 from study_features import register_study_features, init_study_db
 register_study_features(app, get_db, login_required)
 init_db()
 init_study_db(get_db)
+migrate_existing_sqlite_data()
 
 if __name__ == "__main__":
     app.run(debug=False)

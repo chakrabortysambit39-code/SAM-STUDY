@@ -9,6 +9,20 @@ on:
 jobs:
   smoke-check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: samstudy_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d samstudy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,10 +31,10 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q app.py study_features.py
-      - name: Import, sign in and render every study page
+        run: python -m compileall -q app.py study_features.py database.py
+      - name: Import, sign in and render pages with SQLite
         env:
-          SECRET_KEY: local-ci-secret-for-tests
+          SECRET_KEY: ci-test-secret
           APP_PASSWORD: test-password
         run: |
           python - <<'PY'
@@ -30,16 +44,47 @@ jobs:
           client = app.test_client()
           assert client.get("/health").status_code == 200
           login_page = client.get("/login").get_data(as_text=True)
-          match = re.search(r'name="_csrf_token" value="([^"]+)"', login_page)
-          assert match, "Login page did not render its CSRF token"
+          token = re.search(r'name="_csrf_token" value="([^"]+)"', login_page).group(1)
           response = client.post("/login", data={
-              "_csrf_token": match.group(1),
-              "username": "student",
-              "password": "test-password",
+              "_csrf_token": token, "username": "student", "password": "test-password"
           }, follow_redirects=True)
-          assert response.status_code == 200, "Login flow failed"
+          assert response.status_code == 200
+          for path in ["/", "/notes", "/mentor", "/settings/ai", "/studio", "/quizzes", "/flashcards", "/sync-setup"]:
+              assert client.get(path).status_code == 200, path
+          page = client.get("/").get_data(as_text=True)
+          token = re.search(r'<meta name="csrf-token" content="([^"]+)"', page).group(1)
+          assert client.post("/notes/add", headers={"X-CSRF-Token": token},
+              data={"title":"CI note","chapter":"Test","content":"SQLite works"}).status_code == 302
+          assert client.post("/flashcards/add", headers={"X-CSRF-Token": token},
+              data={"front":"Question","back":"Answer"}).status_code == 302
+          print("SQLite route and create-operation checks passed.")
+          PY
+      - name: Import, sign in and render pages with PostgreSQL
+        env:
+          SECRET_KEY: ci-test-secret
+          APP_PASSWORD: test-password
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/samstudy_test
+        run: |
+          python - <<'PY'
+          import re
+          from app import app
+          app.testing = True
+          client = app.test_client()
+          assert client.get("/health").status_code == 200
+          login_page = client.get("/login").get_data(as_text=True)
+          token = re.search(r'name="_csrf_token" value="([^"]+)"', login_page).group(1)
+          response = client.post("/login", data={
+              "_csrf_token": token, "username": "student", "password": "test-password"
+          }, follow_redirects=True)
+          assert response.status_code == 200
           for path in ["/", "/notes", "/mentor", "/settings/ai", "/studio", "/quizzes", "/flashcards", "/sync-setup"]:
               page = client.get(path)
-              assert page.status_code == 200, f"{path} failed: {page.status_code}"
-          print("SAM-STUDY startup, login and all study pages are healthy.")
+              assert page.status_code == 200, f"{path}: {page.status_code}"
+          page = client.get("/").get_data(as_text=True)
+          token = re.search(r'<meta name="csrf-token" content="([^"]+)"', page).group(1)
+          assert client.post("/notes/add", headers={"X-CSRF-Token": token},
+              data={"title":"Postgres note","chapter":"Test","content":"Postgres works"}).status_code == 302
+          assert client.post("/flashcards/add", headers={"X-CSRF-Token": token},
+              data={"front":"Question","back":"Answer"}).status_code == 302
+          print("PostgreSQL route and create-operation checks passed.")
           PY
