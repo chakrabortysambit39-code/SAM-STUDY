@@ -104,6 +104,22 @@ def register_study_features(app, get_db, login_required):
         source = "Render environment" if env_key else ("Encrypted app settings" if key else "Not configured")
         return key, model, source
 
+    @app.context_processor
+    def inject_learning_stats():
+        key, model, source = ai_config()
+        with get_db() as db:
+            note_count = db.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
+            flashcard_count = db.execute("SELECT COUNT(*) FROM flashcards").fetchone()[0]
+            quiz_count = db.execute("SELECT COUNT(*) FROM quizzes").fetchone()[0]
+        return {
+            "note_count": note_count,
+            "flashcard_count": flashcard_count,
+            "quiz_count": quiz_count,
+            "ai_ready": bool(key),
+            "ai_model": model,
+            "ai_source": source,
+        }
+
     def ask_ai(messages, max_tokens=1800):
         key, model, _ = ai_config()
         if not key:
