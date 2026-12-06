@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}AI Settings · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="page-heading"><div><div class="eyebrow">AI CONTROL ROOM</div><h1>AI <span>Settings</span></h1><p class="muted">Choose your model and connect your private Groq API key.</p></div><a class="primary-link" href="{{ url_for('mentor') }}">Open AI Mentor →</a></header>
+<section class="content-grid">
+  <div class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">PROVIDER CONNECTION</div><h2>Groq API</h2></div><span class="count-badge">{{ 'Connected' if ai_ready else 'Not connected' }}</span></div>
+    <p class="muted">Create an API key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console ↗</a>. A parent should supervise API account setup and review usage limits.</p>
+    <form class="stack-form" method="post">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>AI model</span><select name="model">{% for value, label in ai_models %}<option value="{{ value }}" {% if ai_model == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      {% if env_managed %}
+      <div class="sync-notice"><strong>API key managed by server environment.</strong><p>SAM-STUDY is using a server-side GROQ_API_KEY. This page cannot display or overwrite it.</p></div>
+      {% else %}
+      <label class="field"><span>Groq API key {% if stored_key %}(already saved — leave blank to keep it){% endif %}</span><input name="api_key" type="password" autocomplete="new-password" placeholder="gsk_…" maxlength="300"></label>
+      {% if stored_key %}<label class="check-line"><input type="checkbox" name="remove_key" value="yes"> Remove the saved API key</label>{% endif %}
+      {% endif %}
+      <button class="primary-button" type="submit">Save AI settings</button>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="eyebrow">PRIVACY & USAGE</div><h2>Connection status</h2>
+    <div class="settings-stat"><span>Status</span><strong>{{ 'Ready' if ai_ready else 'Needs API key' }}</strong></div>
+    <div class="settings-stat"><span>Key source</span><strong>{{ ai_source }}</strong></div>
+    <div class="settings-stat"><span>Today's AI requests</span><strong>{{ usage }} / 40</strong></div>
+    <div class="settings-stat"><span>Selected model</span><strong class="model-value">{{ ai_model }}</strong></div>
+    <hr class="soft-rule">
+    <p class="muted">Keys entered here are encrypted with the app's server secret before being saved. The raw key is never displayed again or included in GitHub files.</p>
+    <p class="muted">This app currently uses Groq. API usage may have costs or rate limits depending on your provider account. Keep the key private.</p>
+    <p class="muted">On Render's free service, local database storage is temporary. A key saved here may be lost after a restart or redeploy; a parent can instead set GROQ_API_KEY privately in Render Environment.</p>
+  </div>
+</section>
+{% endblock %}
