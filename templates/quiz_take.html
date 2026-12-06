@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} · Quiz Lab{% endblock %}
+{% block content %}
+<header class="page-heading"><div><div class="eyebrow">QUIZ LAB</div><h1>{{ quiz.title }}</h1><p class="muted">{{ questions|length }} multiple-choice questions · Take your time.</p></div><a class="primary-link" href="{{ url_for('quizzes') }}">← All quizzes</a></header>
+{% if result %}
+<section class="panel quiz-result"><div class="eyebrow">YOUR RESULT</div><div class="result-score">{{ result.score }} / {{ result.total }}</div><h2>{{ result.percent }}% correct</h2><p class="muted">{% if result.percent == 100 %}Perfect score! Brilliant work.{% elif result.percent >= 60 %}Good effort. Review the explanations below to improve.{% else %}Keep practising. Read each explanation and give it another try.{% endif %}</p><a class="primary-link" href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">Try again →</a></section>
+{% endif %}
+<form class="quiz-question-list" method="post">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+  {% for question in questions %}
+  <article class="panel question-card">
+    <div class="eyebrow">QUESTION {{ loop.index }} OF {{ questions|length }}</div><h2>{{ question.question }}</h2>
+    <div class="options-list">
+      {% for option in question.options %}
+        {% if result %}
+          <div class="quiz-option {% if loop.index0 == question.correct_index %}option-correct{% elif loop.index0 == question.selected and not question.correct %}option-wrong{% endif %}"><span>{{ 'ABCD'[loop.index0] }}</span>{{ option }}</div>
+        {% else %}
+          <label class="quiz-option"><input type="radio" name="q{{ loop.parent.index0 if loop.parent is defined else 0 }}_{{ loop.index0 }}" value="{{ loop.index0 }}" disabled hidden><span>{{ 'ABCD'[loop.index0] }}</span>{{ option }}</label>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% if result %}<div class="answer-explanation"><strong>{{ 'Correct!' if question.correct else 'Not quite.' }}</strong><p>{{ question.explanation }}</p></div>{% endif %}
+  </article>
+  {% endfor %}
+  {% if not result %}
+    {% for question in questions %}
+      <div class="answer-picker panel"><strong>Q{{ loop.index }}. Select your answer</strong>
+        <div class="radio-options">{% for option in question.options %}<label><input type="radio" name="q{{ loop.index0 }}" value="{{ loop.index0 }}" required><span>{{ 'ABCD'[loop.index0] }}. {{ option }}</span></label>{% endfor %}</div>
+      </div>
+    {% endfor %}
+    <button class="primary-button submit-quiz" type="submit">Submit quiz and see score</button>
+  {% endif %}
+</form>
+{% endblock %}
