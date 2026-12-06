@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}AI Study Studio · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="page-heading"><div><div class="eyebrow">CREATE YOUR OWN STUDY MATERIAL</div><h1>AI Study <span>Studio</span> ✧</h1><p class="muted">Turn a topic or your class material into revision notes and practice quizzes.</p></div><a class="primary-link" href="{{ url_for('ai_settings') }}">⚙ {{ 'AI connected' if ai_ready else 'Set up AI' }}</a></header>
+{% if not ai_ready %}<div class="sync-notice"><strong>AI is not connected yet.</strong><p>Configure a Groq API key to generate notes and quizzes.</p><a class="portal-link" href="{{ url_for('ai_settings') }}">Open AI Settings →</a></div>{% endif %}
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">NOTES GENERATOR</div><h2>Make beautiful study notes</h2></div><span class="stat-icon purple">✎</span></div>
+    <form class="stack-form" method="post" action="{{ url_for('studio_make_notes') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>Topic or chapter name</span><input name="topic" maxlength="400" placeholder="e.g. The water cycle"></label>
+      <label class="field"><span>Subject</span><select name="subject_id"><option value="">General</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Class level</span><select name="grade"><option>Grade 7</option><option>Grade 6</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option></select></label>
+      <label class="field"><span>Paste textbook notes or source material (optional)</span><textarea name="source_text" rows="9" maxlength="12000" placeholder="Paste the content you want organised into notes…"></textarea></label>
+      <button class="primary-button" type="submit" {% if not ai_ready %}disabled{% endif %}>✦ Generate and save notes</button>
+      <p class="muted tiny">When you supply source material, the AI is instructed to stay grounded in it and flag uncertain points.</p>
+    </form>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">QUIZ GENERATOR</div><h2>Test what you know</h2></div><span class="stat-icon green">✓</span></div>
+    <form class="stack-form" method="post" action="{{ url_for('studio_make_quiz') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>Quiz topic</span><input name="topic" maxlength="300" placeholder="e.g. Integers and rational numbers" required></label>
+      <label class="field"><span>Subject</span><select name="subject_id"><option value="">General</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Class level</span><select name="grade"><option>Grade 7</option><option>Grade 6</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option></select></label>
+      <label class="field"><span>Number of questions</span><select name="count"><option value="5">5 questions</option><option value="10">10 questions</option></select></label>
+      <div class="studio-tip"><strong>Every quiz includes</strong><p>Four options per question, automatic marking, explanations and a score saved to Quiz Lab.</p></div>
+      <button class="primary-button" type="submit" {% if not ai_ready %}disabled{% endif %}>✦ Generate quiz</button>
+    </form>
+  </article>
+</section>
+{% endblock %}
