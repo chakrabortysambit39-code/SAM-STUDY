@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Quiz Lab · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="page-heading"><div><div class="eyebrow">PRACTISE. CHECK. IMPROVE.</div><h1>Quiz <span>Lab</span></h1><p class="muted">Your generated quizzes and best scores.</p></div><a class="primary-link" href="{{ url_for('study_studio') }}">✦ Generate a quiz</a></header>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">YOUR QUIZ COLLECTION</div><h2>Saved quizzes</h2></div><span class="count-badge">{{ quizzes|length }} quizzes</span></div>
+  <div class="quiz-list">
+    {% for quiz in quizzes %}
+    <article class="quiz-row">
+      <div class="quiz-icon">✓</div><div class="quiz-info"><strong>{{ quiz.title }}</strong><small>{{ quiz.subject_name or 'General study' }} · {{ quiz.created_at[:10] }}</small></div>
+      <div class="quiz-score">{% if quiz.best_percent is not none %}<strong>{{ quiz.best_percent|round|int }}%</strong><small>Best score</small>{% else %}<small>Not attempted</small>{% endif %}</div>
+      <a class="primary-link" href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">Start →</a>
+    </article>
+    {% else %}
+    <div class="empty-state"><span>🧠</span><strong>No quizzes yet</strong><p>Open AI Study Studio and generate your first practice quiz.</p></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

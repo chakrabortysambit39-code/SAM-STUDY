@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}AI Mentor · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div><div class="eyebrow">YOUR PERSONAL LEARNING COMPANION</div><h1>SAM <span>AI Mentor</span> ✦</h1><p class="muted">Ask questions, learn step by step and practise until it clicks.</p></div>
+  <a class="primary-link" href="{{ url_for('ai_settings') }}">⚙ AI Settings</a>
+</header>
+{% if not ai_ready %}
+<div class="sync-notice"><strong>Connect your AI mentor.</strong><p>Add your Groq API key in AI Settings. Your key is encrypted before storage and is never sent to browser JavaScript.</p><a class="portal-link" href="{{ url_for('ai_settings') }}">Configure AI →</a></div>
+{% endif %}
+<section class="panel mentor-panel">
+  <div class="panel-heading"><div><div class="eyebrow">STUDY CONVERSATION</div><h2>Let's figure it out together</h2><p class="muted">Model: {{ ai_model }} · Key: {{ ai_source }}</p></div>
+    <form method="post" action="{{ url_for('clear_mentor') }}" onsubmit="return confirm('Clear the mentor conversation?')"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="text-danger" type="submit">Clear chat</button></form>
+  </div>
+  <div class="chat-messages" id="chat-messages">
+    {% for message in messages %}
+    <article class="chat-bubble {{ 'student-message' if message.role == 'user' else 'mentor-message' }}"><strong>{{ 'You' if message.role == 'user' else 'SAM · AI Mentor' }}</strong><p>{{ message.content }}</p></article>
+    {% else %}
+    <div class="mentor-welcome"><div class="mentor-avatar">✦</div><h3>Hey! What are we learning today?</h3><p>Ask me to explain a hard concept, check your solution, make examples or quiz you.</p></div>
+    {% endfor %}
+  </div>
+  <form id="mentor-form" class="chat-input-row">
+    <input id="mentor-input" maxlength="3000" placeholder="Ask SAM anything about your studies…" {% if not ai_ready %}disabled{% endif %} required>
+    <button id="mentor-send" class="primary-button" type="submit" {% if not ai_ready %}disabled{% endif %}>Send ↑</button>
+  </form>
+  <p class="muted tiny">AI can make mistakes. Check important answers against your textbook or teacher's notes.</p>
+  <div id="mentor-status" class="muted tiny" role="status"></div>
+</section>
+<script>
+(function () {
+  const form = document.getElementById('mentor-form');
+  const input = document.getElementById('mentor-input');
+  const send = document.getElementById('mentor-send');
+  const messages = document.getElementById('chat-messages');
+  const status = document.getElementById('mentor-status');
+  if (!form || !input || !send) return;
+  function addBubble(role, text) {
+    const article = document.createElement('article');
+    article.className = 'chat-bubble ' + (role === 'user' ? 'student-message' : 'mentor-message');
+    const label = document.createElement('strong');
+    label.textContent = role === 'user' ? 'You' : 'SAM · AI Mentor';
+    const paragraph = document.createElement('p');
+    paragraph.textContent = text;
+    article.appendChild(label);
+    article.appendChild(paragraph);
+    messages.appendChild(article);
+    messages.scrollTop = messages.scrollHeight;
+  }
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message) return;
+    addBubble('user', message);
+    input.value = '';
+    input.disabled = true;
+    send.disabled = true;
+    status.textContent = 'SAM is thinking…';
+    try {
+      const response = await fetch('/api/mentor/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({message: message})
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Request failed.');
+      addBubble('assistant', data.answer);
+      status.textContent = '';
+    } catch (error) {
+      addBubble('assistant', 'I could not complete that request: ' + error.message);
+      status.textContent = 'Check AI Settings and try again.';
+    } finally {
+      input.disabled = false;
+      send.disabled = false;
+      input.focus();
+    }
+  });
+  messages.scrollTop = messages.scrollHeight;
+})();
+</script>
+{% endblock %}

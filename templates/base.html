@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10172a">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}SAM-STUDY{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -11,13 +12,20 @@
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">S</span><span>SAM<span class="brand-light">-STUDY</span><small>YOUR STUDY SPACE</small></span></a>
-      <div class="nav-label">WORKSPACE</div>
-      <a class="nav-link active" href="{{ url_for('dashboard') }}">▦ <span>Dashboard</span></a>
-      <a class="nav-link" href="#homework">☷ <span>Homework</span></a>
-      <a class="nav-link" href="#planner">▦ <span>Study planner</span></a>
+      <div class="mobile-quicklinks"><a href="{{ url_for('notes') }}">Notes</a><a href="{{ url_for('mentor') }}">AI Mentor</a><a href="{{ url_for('study_studio') }}">AI Studio</a><a href="{{ url_for('quizzes') }}">Quizzes</a><a href="{{ url_for('flashcards') }}">Cards</a><a href="{{ url_for('ai_settings') }}">Settings</a></div>
+      <div class="nav-label">LEARNING SPACE</div>
+      <a class="nav-link" href="{{ url_for('dashboard') }}">▦ <span>Dashboard</span></a>
+      <a class="nav-link" href="{{ url_for('notes') }}">✎ <span>Notes library</span></a>
+      <a class="nav-link" href="{{ url_for('mentor') }}">✦ <span>AI Mentor</span></a>
+      <a class="nav-link" href="{{ url_for('study_studio') }}">✧ <span>AI Study Studio</span></a>
+      <a class="nav-link" href="{{ url_for('quizzes') }}">✓ <span>Quiz Lab</span></a>
+      <a class="nav-link" href="{{ url_for('flashcards') }}">▣ <span>Flashcards</span></a>
+      <a class="nav-link" href="{{ url_for('dashboard') }}#homework">☷ <span>Homework</span></a>
+      <a class="nav-link" href="{{ url_for('dashboard') }}#planner">▦ <span>Study planner</span></a>
       <a class="nav-link" href="{{ url_for('sync_setup') }}">↻ <span>Browser sync</span></a>
+      <a class="nav-link" href="{{ url_for('ai_settings') }}">⚙ <span>AI Settings</span></a>
       <div class="sidebar-note"><div class="note-icon">✦</div><strong>Small steps add up.</strong><p>Focus on learning a little better every day.</p></div>
-      <div class="sidebar-footer">SAM-STUDY v1.1 · PRIVATE</div>
+      <div class="sidebar-footer">SAM-STUDY 2.0 · PRIVATE</div>
       <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="nav-link">↪ <span>Log out</span></button>

@@ -1,4 +1,4 @@
-# SAM-STUDY v1.1 — Phase 1
+# SAM-STUDY v2.0 — Personal Learning Workspace
 
 A private Grade 7 study dashboard built with Flask, SQLite, HTML and CSS.
 
@@ -70,3 +70,33 @@ For persistent online storage, the service needs a Render plan that supports a p
 - **Page does not load:** check the terminal locally or the Render service logs.
 
 Never commit `.env`, `.venv`, `sam_study.db`, or any API key to GitHub.
+
+
+## SAM-STUDY 2.0 — Personal Learning Workspace
+
+The upgraded platform adds:
+- Notes Library: create, edit, search and organise notes by subject and chapter.
+- SAM AI Mentor: a private study chat with age-appropriate, step-by-step tutoring.
+- AI Study Studio: generate revision notes from a topic or pasted source material, then save them to Notes.
+- Quiz Lab: generate 5- or 10-question multiple-choice quizzes, submit answers and review explanations and scores.
+- Flashcards: create question/answer cards, practise recall and mark cards as mastered.
+- AI Settings: choose a Groq model and save a Groq API key encrypted using the app's SECRET_KEY.
+
+### Configure AI
+
+1. A parent should supervise the creation of a Groq account and API key, review the provider's terms and usage limits, and keep the key private.
+2. Sign in to SAM-STUDY and open AI Settings.
+3. Paste the Groq API key and choose a model. The default is openai/gpt-oss-20b.
+4. Save, then open AI Mentor or AI Study Studio.
+
+The key is encrypted server-side before it is stored in SQLite. It is not returned to the page after saving, placed in browser JavaScript, or committed to GitHub. The server uses a maximum of 40 AI requests per day for this single-user app. Groq API usage may be subject to account rate limits or charges; review the provider dashboard.
+
+For a server-managed key, set GROQ_API_KEY in Render's private Environment settings. When this environment variable is present, it takes priority over a key saved in the app.
+
+### Data storage reminder
+
+The Render service is currently on the free plan without a persistent disk. The SQLite database is temporary on that plan: notes, flashcards, quizzes, attempts, AI chat history and a key saved through AI Settings may be lost after a restart, redeploy or instance replacement. Keep an independent backup of important study material. For durable online storage, configure persistent storage or move the app to a managed database before relying on it.
+
+### AI limitations
+
+AI-generated notes and quizzes can contain mistakes. Check important facts against your textbook and teacher's material. When source material is pasted into the Notes Generator, the prompt instructs the AI to stay grounded in that material and flag uncertain points, but this is not a guarantee of correctness.

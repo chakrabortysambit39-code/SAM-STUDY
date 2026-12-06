@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Notes Library · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div><div class="eyebrow">YOUR KNOWLEDGE BASE</div><h1>Notes <span>Library</span></h1><p class="muted">Write, organise, search and revise everything you learn.</p></div>
+  <a class="primary-link" href="{{ url_for('study_studio') }}">✦ Make notes with AI</a>
+</header>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">FIND A TOPIC</div><h2>Your saved notes</h2></div><span class="count-badge">{{ notes|length }} notes</span></div>
+  <form class="search-row" method="get">
+    <input name="q" value="{{ query }}" placeholder="Search title, chapter or note content…">
+    <select name="subject_id"><option value="">All subjects</option>{% for subject in subjects %}<option value="{{ subject.id }}" {% if selected_subject == subject.id|string %}selected{% endif %}>{{ subject.name }}</option>{% endfor %}</select>
+    <button class="primary-button" type="submit">Search</button>
+  </form>
+</section>
+<section class="content-grid notes-layout">
+  <div class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">CREATE</div><h2>New note</h2></div><span class="stat-icon purple">✎</span></div>
+    <form class="stack-form" action="{{ url_for('add_note') }}" method="post">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>Title</span><input name="title" maxlength="140" placeholder="e.g. Fractions and decimals" required></label>
+      <label class="field"><span>Subject</span><select name="subject_id"><option value="">General</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Chapter / unit</span><input name="chapter" maxlength="140" placeholder="Chapter 4"></label>
+      <label class="field"><span>Notes</span><textarea name="content" rows="9" maxlength="30000" placeholder="Write your notes here. Use headings, examples and bullet points…" required></textarea></label>
+      <button class="primary-button" type="submit">＋ Save note</button>
+    </form>
+  </div>
+  <div class="notes-list">
+    {% for note in notes %}
+    <article class="panel note-card">
+      <div class="note-topline"><span class="subject-tag"><i style="background:{{ note.subject_color or '#7b83ee' }}"></i>{{ note.subject_name or 'General' }}</span><small>{{ note.source }} · {{ note.updated_at[:10] }}</small></div>
+      <h2>{{ note.title }}</h2>
+      {% if note.chapter %}<p class="muted">{{ note.chapter }}</p>{% endif %}
+      <pre class="note-body">{{ note.content }}</pre>
+      <details class="edit-note"><summary>Edit note</summary>
+        <form class="stack-form" action="{{ url_for('edit_note', note_id=note.id) }}" method="post">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <label class="field"><span>Title</span><input name="title" value="{{ note.title }}" required maxlength="140"></label>
+          <label class="field"><span>Subject</span><select name="subject_id"><option value="">General</option>{% for subject in subjects %}<option value="{{ subject.id }}" {% if note.subject_id == subject.id %}selected{% endif %}>{{ subject.name }}</option>{% endfor %}</select></label>
+          <label class="field"><span>Chapter</span><input name="chapter" value="{{ note.chapter }}" maxlength="140"></label>
+          <label class="field"><span>Content</span><textarea name="content" rows="8" required maxlength="30000">{{ note.content }}</textarea></label>
+          <button class="primary-button" type="submit">Save changes</button>
+        </form>
+      </details>
+      <form class="inline-form" action="{{ url_for('delete_note', note_id=note.id) }}" method="post" onsubmit="return confirm('Delete this note?')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="text-danger" type="submit">Delete note</button>
+      </form>
+    </article>
+    {% else %}
+    <div class="panel empty-state"><span>📒</span><strong>No notes found</strong><p>Create a note or make one in AI Study Studio.</p></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

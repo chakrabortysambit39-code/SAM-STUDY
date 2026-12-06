@@ -10,6 +10,15 @@
   <div class="top-pill"><span class="online-dot"></span> Your workspace is ready</div>
 </header>
 
+<section class="launch-grid" aria-label="Study tools">
+  <a class="launch-tile" href="{{ url_for('notes') }}"><span class="launch-icon">✎</span><span><strong>Notes Library</strong><small>{{ note_count }} saved notes · Create and revise</small></span></a>
+  <a class="launch-tile" href="{{ url_for('mentor') }}"><span class="launch-icon">✦</span><span><strong>AI Mentor</strong><small>{{ 'Ready to help' if ai_ready else 'Connect your API key' }}</small></span></a>
+  <a class="launch-tile" href="{{ url_for('study_studio') }}"><span class="launch-icon">✧</span><span><strong>AI Study Studio</strong><small>Make notes and quizzes</small></span></a>
+  <a class="launch-tile" href="{{ url_for('quizzes') }}"><span class="launch-icon">✓</span><span><strong>Quiz Lab</strong><small>{{ quiz_count }} saved quizzes · Track scores</small></span></a>
+  <a class="launch-tile" href="{{ url_for('flashcards') }}"><span class="launch-icon">▣</span><span><strong>Flashcards</strong><small>{{ flashcard_count }} cards · Active recall</small></span></a>
+  <a class="launch-tile" href="{{ url_for('ai_settings') }}"><span class="launch-icon">⚙</span><span><strong>AI Settings</strong><small>Manage your model and key</small></span></a>
+</section>
+
 <section class="welcome-card">
   <div class="welcome-copy">
     <div class="eyebrow light">A LITTLE PROGRESS EVERY DAY</div>
