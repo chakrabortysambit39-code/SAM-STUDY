@@ -18,16 +18,28 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Compile Python modules
         run: python -m compileall -q app.py study_features.py
-      - name: Import and route smoke test
+      - name: Import, sign in and render every study page
         env:
           SECRET_KEY: local-ci-secret-for-tests
           APP_PASSWORD: test-password
         run: |
           python - <<'PY'
+          import re
           from app import app
           app.testing = True
           client = app.test_client()
           assert client.get("/health").status_code == 200
-          assert client.get("/login").status_code == 200
-          print("SAM-STUDY startup and public routes are healthy.")
+          login_page = client.get("/login").get_data(as_text=True)
+          match = re.search(r'name="_csrf_token" value="([^"]+)"', login_page)
+          assert match, "Login page did not render its CSRF token"
+          response = client.post("/login", data={
+              "_csrf_token": match.group(1),
+              "username": "student",
+              "password": "test-password",
+          }, follow_redirects=True)
+          assert response.status_code == 200, "Login flow failed"
+          for path in ["/", "/notes", "/mentor", "/settings/ai", "/studio", "/quizzes", "/flashcards", "/sync-setup"]:
+              page = client.get(path)
+              assert page.status_code == 200, f"{path} failed: {page.status_code}"
+          print("SAM-STUDY startup, login and all study pages are healthy.")
           PY
