@@ -8,6 +8,7 @@
 <form class="quiz-question-list" method="post">
   <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
   {% for question in questions %}
+  {% set q_index = loop.index0 %}
   <article class="panel question-card">
     <div class="eyebrow">QUESTION {{ loop.index }} OF {{ questions|length }}</div><h2>{{ question.question }}</h2>
     <div class="options-list">
@@ -15,20 +16,13 @@
         {% if result %}
           <div class="quiz-option {% if loop.index0 == question.correct_index %}option-correct{% elif loop.index0 == question.selected and not question.correct %}option-wrong{% endif %}"><span>{{ 'ABCD'[loop.index0] }}</span>{{ option }}</div>
         {% else %}
-          <label class="quiz-option"><input type="radio" name="q{{ loop.parent.index0 if loop.parent is defined else 0 }}_{{ loop.index0 }}" value="{{ loop.index0 }}" disabled hidden><span>{{ 'ABCD'[loop.index0] }}</span>{{ option }}</label>
+          <label class="quiz-option"><input type="radio" name="q{{ q_index }}" value="{{ loop.index0 }}" required><span>{{ 'ABCD'[loop.index0] }}</span>{{ option }}</label>
         {% endif %}
       {% endfor %}
     </div>
     {% if result %}<div class="answer-explanation"><strong>{{ 'Correct!' if question.correct else 'Not quite.' }}</strong><p>{{ question.explanation }}</p></div>{% endif %}
   </article>
   {% endfor %}
-  {% if not result %}
-    {% for question in questions %}
-      <div class="answer-picker panel"><strong>Q{{ loop.index }}. Select your answer</strong>
-        <div class="radio-options">{% for option in question.options %}<label><input type="radio" name="q{{ loop.index0 }}" value="{{ loop.index0 }}" required><span>{{ 'ABCD'[loop.index0] }}. {{ option }}</span></label>{% endfor %}</div>
-      </div>
-    {% endfor %}
-    <button class="primary-button submit-quiz" type="submit">Submit quiz and see score</button>
-  {% endif %}
+  {% if not result %}<button class="primary-button submit-quiz" type="submit">Submit quiz and see score</button>{% endif %}
 </form>
 {% endblock %}
