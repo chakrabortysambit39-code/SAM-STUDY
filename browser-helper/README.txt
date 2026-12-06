@@ -33,7 +33,7 @@ SYNC A DATE
 5. Check the status message; then open SAM-STUDY and select the same date.
 
 IMPORTANT
-- The aggregate parser only imports text after a recognised subject heading. General greetings/notices before the first subject are deliberately skipped.
+- The helper scans the individual subject tabs sequentially, so it does not depend on guessing headings in the combined Classroom card. General announcements are not imported.\n- Auto-sync is triggered by date selection while the Diary page is open; it is not a cloud/background job.
 - If the page uses subject names the parser does not recognise, it refuses to send instead of guessing.
 - Attachments are not opened or downloaded.
 - Only the selected date + subject is replaced by each sync.
