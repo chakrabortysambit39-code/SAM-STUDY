@@ -12,6 +12,7 @@
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">S</span><span>SAM<span class="brand-light">-STUDY</span><small>YOUR STUDY SPACE</small></span></a>
+      <div class="mobile-quicklinks"><a href="{{ url_for('notes') }}">Notes</a><a href="{{ url_for('mentor') }}">AI Mentor</a><a href="{{ url_for('study_studio') }}">AI Studio</a><a href="{{ url_for('quizzes') }}">Quizzes</a><a href="{{ url_for('flashcards') }}">Cards</a><a href="{{ url_for('ai_settings') }}">Settings</a></div>
       <div class="nav-label">LEARNING SPACE</div>
       <a class="nav-link" href="{{ url_for('dashboard') }}">▦ <span>Dashboard</span></a>
       <a class="nav-link" href="{{ url_for('notes') }}">✎ <span>Notes library</span></a>
