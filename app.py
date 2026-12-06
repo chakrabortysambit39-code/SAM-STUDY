@@ -53,7 +53,7 @@ def protect_posts():
     if request.method == "POST":
         if request.path == "/api/school-diary/import":
             return None
-        supplied = request.form.get("_csrf_token", "")
+        supplied = request.headers.get("X-CSRF-Token", "") or request.form.get("_csrf_token", "")
         expected = session.get("_csrf_token", "")
         if not supplied or not expected or not hmac.compare_digest(supplied, expected):
             return "Invalid or expired form token. Refresh the page and try again.", 400
@@ -364,7 +364,10 @@ def health():
     return {"status": "ok", "app": "SAM-STUDY"}
 
 
+from study_features import register_study_features, init_study_db
+register_study_features(app, get_db, login_required)
 init_db()
+init_study_db(get_db)
 
 if __name__ == "__main__":
     app.run(debug=False)
