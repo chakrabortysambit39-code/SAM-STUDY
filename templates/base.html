@@ -20,8 +20,8 @@
       <a class="nav-link" href="{{ url_for('study_studio') }}">✧ <span>AI Study Studio</span></a>
       <a class="nav-link" href="{{ url_for('quizzes') }}">✓ <span>Quiz Lab</span></a>
       <a class="nav-link" href="{{ url_for('flashcards') }}">▣ <span>Flashcards</span></a>
-      <a class="nav-link" href="#homework">☷ <span>Homework</span></a>
-      <a class="nav-link" href="#planner">▦ <span>Study planner</span></a>
+      <a class="nav-link" href="{{ url_for('dashboard') }}#homework">☷ <span>Homework</span></a>
+      <a class="nav-link" href="{{ url_for('dashboard') }}#planner">▦ <span>Study planner</span></a>
       <a class="nav-link" href="{{ url_for('sync_setup') }}">↻ <span>Browser sync</span></a>
       <a class="nav-link" href="{{ url_for('ai_settings') }}">⚙ <span>AI Settings</span></a>
       <div class="sidebar-note"><div class="note-icon">✦</div><strong>Small steps add up.</strong><p>Focus on learning a little better every day.</p></div>
