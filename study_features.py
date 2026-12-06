@@ -118,6 +118,7 @@ def register_study_features(app, get_db, login_required):
             "ai_ready": bool(key),
             "ai_model": model,
             "ai_source": source,
+            "database_persistent": bool(os.environ.get("DATABASE_URL", "").strip()),
         }
 
     def ask_ai(messages, max_tokens=1800):
