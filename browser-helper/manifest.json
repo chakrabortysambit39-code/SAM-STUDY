@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SAM-STUDY MyClassBoard Diary Sync",
-  "version": "1.1.0",
-  "description": "Parent-assisted, read-only sync of the visible MyClassBoard Classroom Diary into SAM-STUDY.",
+  "version": "1.2.0",
+  "description": "Parent-assisted, read-only manual and date-triggered sync of MyClassBoard Classroom Diary into SAM-STUDY.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://vconnect.myclassboard.com/*",
