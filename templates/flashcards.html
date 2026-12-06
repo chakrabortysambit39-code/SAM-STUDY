@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Flashcards · SAM-STUDY{% endblock %}
+{% block content %}
+<header class="page-heading"><div><div class="eyebrow">ACTIVE RECALL & REVISION</div><h1>Flashcard <span>Deck</span></h1><p class="muted">Try to remember the answer before revealing it.</p></div><div class="count-badge">{{ mastered }} / {{ total }} mastered</div></header>
+<section class="content-grid">
+  <div class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">CREATE A CARD</div><h2>New flashcard</h2></div></div>
+    <form class="stack-form" action="{{ url_for('add_flashcard') }}" method="post">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>Subject</span><select name="subject_id"><option value="">General</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Front · Question or term</span><textarea name="front" rows="3" maxlength="1200" placeholder="What is photosynthesis?" required></textarea></label>
+      <label class="field"><span>Back · Answer</span><textarea name="back" rows="4" maxlength="2000" placeholder="The process by which green plants…" required></textarea></label>
+      <button class="primary-button" type="submit">＋ Add flashcard</button>
+    </form>
+  </div>
+  <div class="panel"><div class="eyebrow">REVISION TIP</div><h2>Use active recall</h2><p class="muted">Read the front, pause and try to answer from memory. Then reveal the back. Mark the card as mastered only when you can recall it confidently without looking.</p><div class="settings-stat"><span>Total cards</span><strong>{{ total }}</strong></div><div class="settings-stat"><span>Mastered</span><strong>{{ mastered }}</strong></div><div class="settings-stat"><span>Still practising</span><strong>{{ total - mastered }}</strong></div></div>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">YOUR DECK</div><h2>Study cards</h2></div><span class="count-badge">{{ cards|length }} cards</span></div>
+  <div class="flashcard-grid">
+    {% for card in cards %}
+    <article class="flashcard-item">
+      <div class="note-topline"><span class="subject-tag"><i style="background:{{ card.subject_color or '#7b83ee' }}"></i>{{ card.subject_name or 'General' }}</span><span class="muted tiny">{{ 'Mastered' if card.mastered else 'Practise' }}</span></div>
+      <details class="flashcard-face"><summary>{{ card.front }}</summary><div class="flashcard-answer">{{ card.back }}</div></details>
+      <div class="inline-actions">
+        <form method="post" action="{{ url_for('toggle_flashcard', card_id=card.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="small-action" type="submit">{{ 'Mark to practise' if card.mastered else 'Mark mastered' }}</button></form>
+        <form method="post" action="{{ url_for('delete_flashcard', card_id=card.id) }}" onsubmit="return confirm('Delete this flashcard?')"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="text-danger" type="submit">Delete</button></form>
+      </div>
+    </article>
+    {% else %}<div class="empty-state"><span>🗂️</span><strong>Your deck is empty</strong><p>Add your first flashcard to start revising.</p></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}
