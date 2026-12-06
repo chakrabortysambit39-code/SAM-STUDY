@@ -108,9 +108,9 @@ def register_study_features(app, get_db, login_required):
     def inject_learning_stats():
         key, model, source = ai_config()
         with get_db() as db:
-            note_count = db.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
-            flashcard_count = db.execute("SELECT COUNT(*) FROM flashcards").fetchone()[0]
-            quiz_count = db.execute("SELECT COUNT(*) FROM quizzes").fetchone()[0]
+            note_count = db.execute("SELECT COUNT(*) AS row_count FROM notes").fetchone()["row_count"]
+            flashcard_count = db.execute("SELECT COUNT(*) AS row_count FROM flashcards").fetchone()["row_count"]
+            quiz_count = db.execute("SELECT COUNT(*) AS row_count FROM quizzes").fetchone()["row_count"]
         return {
             "note_count": note_count,
             "flashcard_count": flashcard_count,
@@ -401,10 +401,10 @@ def register_study_features(app, get_db, login_required):
         title = str(data.get("title") or topic)[:160]
         with get_db() as db:
             cur = db.execute(
-                "INSERT INTO quizzes(title,subject_id,questions_json,created_at) VALUES (?,?,?,?)",
+                "INSERT INTO quizzes(title,subject_id,questions_json,created_at) VALUES (?,?,?,?) RETURNING id",
                 (title, subject_id, json.dumps(valid), datetime.now().isoformat(timespec="seconds")),
             )
-            quiz_id = cur.lastrowid
+            quiz_id = cur.fetchone()["id"]
         flash("Quiz generated and saved to Quiz Lab.", "success")
         return redirect(url_for("take_quiz", quiz_id=quiz_id))
 
